@@ -5,7 +5,6 @@
 local CoreGui = game:GetService("CoreGui")
 local StarterGui = game:GetService("StarterGui")
 local Lighting = game:GetService("Lighting")
-local Terrain = Workspace:FindFirstChildOfClass("Terrain")
 
 ---------------------------------------------------------
 -- ⚙️ لوحة التحكم الرئيسية للصيانة:
@@ -24,11 +23,13 @@ end
 
 if ScriptEnabled == false then
 	showMaintenanceNotice()
-	for _, gui in pairs(CoreGui:GetChildren()) do
-		if gui:IsA("ScreenGui") and not gui.Name:find("Roblox") then
-			gui:Destroy()
+	pcall(function()
+		for _, gui in pairs(CoreGui:GetChildren()) do
+			if gui:IsA("ScreenGui") and gui.Name == "Legendary_Core_UI" then
+				gui:Destroy()
+			end
 		end
-	end
+	end)
 	return
 end
 
@@ -40,6 +41,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local TeleportService = game:GetService("TeleportService")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
+local Terrain = Workspace:FindFirstChildOfClass("Terrain")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
@@ -1463,6 +1465,7 @@ function EggsMap.Sweep()
 end
 
 EggsMap.Stop = function()
+	local wasActive = EggsMap.Active
 	EggsMap.Active = false
 	if EggsMap.Loaded then
 		pcall(function()
@@ -1480,13 +1483,17 @@ EggsMap.Stop = function()
 			pcall(function() g:Destroy() end)
 		end
 	end
-	-- حذف أي واجهة جديدة أنشأها السكربت بعد تشغيله
-	for _, container in ipairs(EggsMapContainers()) do
-		if container then
-			for _, child in ipairs(container:GetChildren()) do
-				if not EggsMap.Before[child] and child ~= ScreenGui and child:IsA("ScreenGui")
-					and child.Name ~= "Legendary_Core_UI" and not child.Name:find("Roblox") then
-					pcall(function() child:Destroy() end)
+	-- حذف أي واجهة جديدة أنشأها سكربت الماب بعد تشغيله (فقط لو كان شغّال فعلاً، وبعيداً عن PlayerGui = واجهات اللعبة)
+	if wasActive then
+		local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+		for _, container in ipairs(EggsMapContainers()) do
+			if container and container ~= playerGui then
+				for _, child in ipairs(container:GetChildren()) do
+					if not EggsMap.Before[child] and child ~= ScreenGui and child:IsA("ScreenGui")
+						and not EggsMap.TeamGuis[child] and EggsMap.Ext.Kind[child] ~= "mvs"
+						and child.Name ~= "Legendary_Core_UI" and not child.Name:find("Roblox") then
+						pcall(function() child:Destroy() end)
+					end
 				end
 			end
 		end
@@ -1613,10 +1620,36 @@ function EggsMap.IsEggGui(gui, mvsWasActive)
 		and not (mvsWasActive and not EggsMap.MvsBefore[gui])
 end
 
+-- يحذف واجهات سكربت "فريق" فقط (ولا يلمس أي واجهة تانية تبع اللعبة)
+function EggsMap.DestroyTeamGuis()
+	for g in pairs(EggsMap.TeamGuis) do pcall(function() g:Destroy() end) end
+	EggsMap.TeamGuis = setmetatable({}, {__mode = "k"})
+	local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+	for _, container in ipairs(EggsMapContainers()) do
+		if container then
+			pcall(function()
+				for _, gui in ipairs(container:GetChildren()) do
+					if gui:IsA("ScreenGui") and gui ~= ScreenGui and gui.Name ~= "Legendary_Core_UI"
+						and not gui.Name:find("Roblox") and not EggsMap.IsEggGui(gui, true) then
+						local isTeam = EggsMap.Ext.Kind[gui] == "mvs"
+						if not isTeam and not EggsMap.MvsBefore[gui] then
+							-- واجهة ظهرت بعد التفعيل: نحذفها بس لو فيها علامة الفريق (أو لو في CoreGui/gethui)
+							isTeam = EggsMap.HasTeamSignature(gui)
+						end
+						if isTeam then gui:Destroy() end
+					end
+				end
+			end)
+		end
+	end
+end
+
 local function CleanScript()
+	local wasFPSBoost = FPSBoostEnabled
 	pcall(EggsMap.Stop) -- يقفل ماب سرقت البيض كمان (الواجهة + السكربت)
 	EggsMap.UnblockLines()
 	EggsMap.StopEnforce()
+	if MvsActiveState then pcall(EggsMap.DestroyTeamGuis) end
 	for g in pairs(EggsMap.TeamGuis) do pcall(function() g:Destroy() end) end
 	SpeedEnabled = false
 	NoclipEnabled = false
@@ -1630,10 +1663,15 @@ local function CleanScript()
 	FPSBoostEnabled = false
 	MvsActiveState = false
 	
-	pcall(function()
-		Lighting.GlobalShadows = true
-		settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
-	end)
+	if wasFPSBoost and EggsMap.FPSRestore then
+		pcall(EggsMap.FPSRestore)
+	else
+		pcall(function()
+			Lighting.GlobalShadows = true
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+		end)
+	end
+	if EggsMap.RestoreNoclip then pcall(EggsMap.RestoreNoclip) end
 
 	for _, hl in pairs(HighlightsTable) do
 		if hl and hl.Parent then hl:Destroy() end
@@ -1658,14 +1696,6 @@ local function CleanScript()
 		MvsLoadedInstance = nil
 	end
 
-	pcall(function()
-		for _, gui in pairs(CoreGui:GetChildren()) do
-			if gui:IsA("ScreenGui") and gui.Name ~= "Legendary_Core_UI" and not gui.Name:find("Roblox") then
-				gui:Destroy()
-			end
-		end
-	end)
-
 	local char = LocalPlayer.Character
 	if char then
 		local humanoid = char:FindFirstChildOfClass("Humanoid")
@@ -1680,7 +1710,8 @@ local function CleanScript()
 		end
 	end
 
-	for _, conn in pairs(Connections) do if conn then conn:Disconnect() end end
+	for _, conn in pairs(Connections) do if conn then pcall(function() conn:Disconnect() end) end end
+	Connections = {}
 	ScreenGui:Destroy()
 end
 
@@ -1918,12 +1949,27 @@ FlyBtnRef.MouseButton1Click:Connect(function()
 end)
 
 table.insert(Connections, RunService.RenderStepped:Connect(function()
-	if FlyEnabled and BodyVelocity and BodyGyro then
+	if FlyEnabled then
 		local char = LocalPlayer.Character
 		if char then
 			local hrp = char:FindFirstChild("HumanoidRootPart")
 			local camera = Workspace.CurrentCamera
 			if hrp and camera then
+				if not BodyVelocity or BodyVelocity.Parent ~= hrp or not BodyGyro or BodyGyro.Parent ~= hrp then
+					if BodyVelocity then pcall(function() BodyVelocity:Destroy() end) end
+					if BodyGyro then pcall(function() BodyGyro:Destroy() end) end
+					local hum = char:FindFirstChildOfClass("Humanoid")
+					if hum then hum.PlatformStand = true end
+					BodyVelocity = Instance.new("BodyVelocity")
+					BodyVelocity.MaxForce = Vector3.new(1, 1, 1) * 400000
+					BodyVelocity.Velocity = Vector3.zero
+					BodyVelocity.Parent = hrp
+					BodyGyro = Instance.new("BodyGyro")
+					BodyGyro.MaxTorque = Vector3.new(1, 1, 1) * 400000
+					BodyGyro.P = 9000
+					BodyGyro.CFrame = hrp.CFrame
+					BodyGyro.Parent = hrp
+				end
 				local moveDir = Vector3.zero
 				if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + camera.CFrame.LookVector end
 				if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - camera.CFrame.LookVector end
@@ -1968,6 +2014,14 @@ local function noclipStep()
 			part.CanCollide = false
 		end
 	end
+end
+EggsMap.RestoreNoclip = function()
+	for part in pairs(NoclipTouched) do
+		if part and part.Parent then
+			pcall(function() part.CanCollide = true end)
+		end
+	end
+	NoclipTouched = setmetatable({}, {__mode = "k"})
 end
 table.insert(Connections, RunService.Stepped:Connect(noclipStep))
 table.insert(Connections, RunService.Heartbeat:Connect(noclipStep))
@@ -2040,12 +2094,12 @@ PlatformKeyBtn.MouseButton1Click:Connect(function()
 	updatePlatformState(not PlatformEnabled)
 end)
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
+table.insert(Connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then return end
 	if input.KeyCode == Enum.KeyCode.F then
 		updatePlatformState(not PlatformEnabled)
 	end
-end)
+end))
 
 updatePlatformState(false)
 
@@ -2271,16 +2325,8 @@ MVSButtonRef.MouseButton1Click:Connect(function()
 			MvsLoadedInstance = nil
 		end
 
-		-- حذف أي واجهة ظهرت بعد التفعيل (بدون ما نلمس واجهات ما بتخص الفريق)
-		pcall(function()
-			for _, gui in pairs(CoreGui:GetChildren()) do
-				if gui:IsA("ScreenGui") and gui ~= ScreenGui and gui.Name ~= "Legendary_Core_UI"
-					and not gui.Name:find("Roblox") and not EggsMap.MvsBefore[gui]
-					and not EggsMap.IsEggGui(gui, true) then
-					gui:Destroy()
-				end
-			end
-		end)
+		-- حذف أي واجهة تبع الفريق ظهرت بعد التفعيل (بدون ما نلمس واجهات اللعبة)
+		pcall(EggsMap.DestroyTeamGuis)
 	end
 end)
 
@@ -2309,12 +2355,50 @@ updateFPSBoostUI = function()
 end
 table.insert(UIUpdaters, updateFPSBoostUI)
 
+local FPSOriginal = setmetatable({}, {__mode = "k"})
+local FPSLightingOrig = nil
+EggsMap.FPSRestore = function()
+	pcall(function()
+		if FPSLightingOrig then
+			Lighting.GlobalShadows = FPSLightingOrig.GlobalShadows
+			Lighting.FogEnd = FPSLightingOrig.FogEnd
+			if Terrain and FPSLightingOrig.Water then
+				Terrain.WaterWaveSize = FPSLightingOrig.Water[1]
+				Terrain.WaterWaveSpeed = FPSLightingOrig.Water[2]
+				Terrain.WaterReflectance = FPSLightingOrig.Water[3]
+				Terrain.WaterTransparency = FPSLightingOrig.Water[4]
+			end
+		else
+			Lighting.GlobalShadows = true
+		end
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+		for part, o in pairs(FPSOriginal) do
+			if part and part.Parent then
+				part.Material = o[1]
+				part.Reflectance = o[2]
+			end
+		end
+		FPSOriginal = setmetatable({}, {__mode = "k"})
+		for _, obj in ipairs(Workspace:GetDescendants()) do
+			if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+				obj.Enabled = true
+			end
+		end
+	end)
+end
+
 FPSBoostBtnRef.MouseButton1Click:Connect(function()
 	FPSBoostEnabled = not FPSBoostEnabled
 	updateFPSBoostUI()
 	
 	pcall(function()
 		if FPSBoostEnabled then
+			if not FPSLightingOrig then
+				FPSLightingOrig = {GlobalShadows = Lighting.GlobalShadows, FogEnd = Lighting.FogEnd}
+				if Terrain then
+					FPSLightingOrig.Water = {Terrain.WaterWaveSize, Terrain.WaterWaveSpeed, Terrain.WaterReflectance, Terrain.WaterTransparency}
+				end
+			end
 			Lighting.GlobalShadows = false
 			Lighting.FogEnd = 999999
 			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
@@ -2326,6 +2410,7 @@ FPSBoostBtnRef.MouseButton1Click:Connect(function()
 			end
 			for _, obj in ipairs(Workspace:GetDescendants()) do
 				if obj:IsA("BasePart") then
+					if not FPSOriginal[obj] then FPSOriginal[obj] = {obj.Material, obj.Reflectance} end
 					obj.Material = Enum.Material.SmoothPlastic
 					obj.Reflectance = 0
 				elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
@@ -2333,20 +2418,7 @@ FPSBoostBtnRef.MouseButton1Click:Connect(function()
 				end
 			end
 		else
-			Lighting.GlobalShadows = true
-			Lighting.FogEnd = 100000
-			settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
-			if Terrain then
-				Terrain.WaterWaveSize = 1
-				Terrain.WaterWaveSpeed = 8
-				Terrain.WaterReflectance = 1
-				Terrain.WaterTransparency = 0
-			end
-			for _, obj in ipairs(Workspace:GetDescendants()) do
-				if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-					obj.Enabled = true
-				end
-			end
+			EggsMap.FPSRestore()
 		end
 	end)
 end)
@@ -2640,6 +2712,18 @@ AutoHopBtn.MouseButton1Click:Connect(function()
 	AutoHopBtn.BackgroundColor3 = AutoHopEnabled and Color3.fromRGB(0, 180, 110) or Color3.fromRGB(180, 45, 45)
 end)
 
+-- التنقل التلقائي: لو عدد اللاعبين في السيرفر أكتر من الحد المحدد ينتقل لسيرفر أهدى
+task.spawn(function()
+	local lastHop = 0
+	while ScreenGui and ScreenGui.Parent do
+		task.wait(5)
+		if AutoHopEnabled and (os.clock() - lastHop) > 20 and #Players:GetPlayers() > HopThreshold then
+			lastHop = os.clock()
+			pcall(TeleportToServer)
+		end
+	end
+end)
+
 -- 15. Theme Color Switcher Button (Y: 624)
 ThemePanelBtnRef = Instance.new("TextButton")
 ThemePanelBtnRef.Size = UDim2.new(0.9, 0, 0, 32)
@@ -2928,10 +3012,129 @@ do
 	end)
 end
 
--- 17. Region / Country Label (Y: 744)
+-- 16.6 زر كشف سلاح الشريف في MM2 (Y: 744) - لو الشريف مات بيظهر مكان السلاح بنفسجي عبر الجدران
+do
+	local GunEnabled = false
+	local GunRun = 0
+	local GunConn = nil
+	local GunMarks = {}
+	local GUN_COLOR = Color3.fromRGB(170, 0, 255)
+
+	local function clearGunMarks()
+		for _, m in pairs(GunMarks) do
+			pcall(function() if m.hl then m.hl:Destroy() end end)
+			pcall(function() if m.bb then m.bb:Destroy() end end)
+		end
+		GunMarks = {}
+	end
+
+	local function markGun(obj)
+		if not GunEnabled or GunMarks[obj] then return end
+		local part = obj
+		if obj:IsA("Model") then
+			part = obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+		end
+		if not (part and part:IsA("BasePart")) then return end
+
+		local m = {}
+		GunMarks[obj] = m
+
+		pcall(function()
+			local hl = Instance.new("Highlight")
+			hl.Name = "Adam_GunESP"
+			hl.Adornee = obj
+			hl.FillColor = GUN_COLOR
+			hl.FillTransparency = 0.15
+			hl.OutlineColor = Color3.fromRGB(225, 160, 255)
+			hl.OutlineTransparency = 0
+			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			hl.Parent = obj
+			m.hl = hl
+		end)
+
+		pcall(function()
+			local bb = Instance.new("BillboardGui")
+			bb.Name = "Adam_GunTag"
+			bb.Adornee = part
+			bb.AlwaysOnTop = true
+			bb.Size = UDim2.new(0, 130, 0, 36)
+			bb.StudsOffset = Vector3.new(0, 2.5, 0)
+			bb.Parent = part
+			local lbl = Instance.new("TextLabel")
+			lbl.BackgroundTransparency = 1
+			lbl.Size = UDim2.new(1, 0, 1, 0)
+			lbl.Font = Enum.Font.GothamBold
+			lbl.TextSize = 14
+			lbl.TextColor3 = GUN_COLOR
+			lbl.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
+			lbl.TextStrokeTransparency = 0.4
+			lbl.Text = "🔫"
+			lbl.Parent = bb
+			m.bb = bb
+			m.lbl = lbl
+			m.part = part
+		end)
+
+		pcall(function()
+			StarterGui:SetCore("SendNotification", {
+				Title = (CurrentLang == "AR") and "الشريف مات 🔫" or "Sheriff died 🔫",
+				Text = (CurrentLang == "AR") and "السلاح وقع! ظاهر بنفسجي عبر الجدران" or "The gun dropped! Shown in purple through walls",
+				Duration = 5
+			})
+		end)
+	end
+
+	local function stopGun()
+		GunEnabled = false
+		GunRun = GunRun + 1
+		if GunConn then pcall(function() GunConn:Disconnect() end) GunConn = nil end
+		clearGunMarks()
+	end
+
+	table.insert(Connections, {Disconnect = stopGun})
+
+	createSimpleToggle(744, "كشف سلاح الشريف (MM2)", "MM2 Gun Finder", function(enabled)
+		stopGun()
+		if not enabled then return end
+		GunEnabled = true
+		GunRun = GunRun + 1
+		local myRun = GunRun
+
+		-- لو السلاح واقع بالفعل
+		pcall(function()
+			for _, d in ipairs(Workspace:GetDescendants()) do
+				if d.Name == "GunDrop" then markGun(d) end
+			end
+		end)
+		-- أي سلاح يقع بعد كده
+		GunConn = Workspace.DescendantAdded:Connect(function(d)
+			if d.Name == "GunDrop" then markGun(d) end
+		end)
+
+		-- تحديث المسافة + تنضيف علامة السلاح لو اتشال (اتلقط)
+		task.spawn(function()
+			while GunEnabled and GunRun == myRun do
+				local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+				for obj, m in pairs(GunMarks) do
+					if not obj.Parent then
+						pcall(function() if m.hl then m.hl:Destroy() end end)
+						pcall(function() if m.bb then m.bb:Destroy() end end)
+						GunMarks[obj] = nil
+					elseif m.lbl and m.part and hrp then
+						local dist = math.floor((m.part.Position - hrp.Position).Magnitude)
+						m.lbl.Text = ((CurrentLang == "AR") and "🔫 السلاح" or "🔫 Gun") .. " [" .. dist .. "m]"
+					end
+				end
+				task.wait(0.2)
+			end
+		end)
+	end)
+end
+
+-- 17. Region / Country Label (Y: 784)
 CountryLabelRef = Instance.new("TextLabel")
 CountryLabelRef.Size = UDim2.new(0.9, 0, 0, 28)
-CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 744)
+CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 784)
 CountryLabelRef.BackgroundTransparency = 1
 CountryLabelRef.Text = Translations[CurrentLang].CountryLoading
 CountryLabelRef.TextColor3 = Color3.fromRGB(0, 210, 255)
@@ -2956,10 +3159,10 @@ task.spawn(function()
 	end
 end)
 
--- 18. Footer Label (Y: 780)
+-- 18. Footer Label (Y: 820)
 FooterLabelRef = Instance.new("TextLabel")
 FooterLabelRef.Size = UDim2.new(0.9, 0, 0, 24)
-FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 780)
+FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 820)
 FooterLabelRef.BackgroundTransparency = EggsMap.BtnAlpha
 FooterLabelRef.Text = Translations[CurrentLang].Footer
 FooterLabelRef.TextColor3 = Color3.fromRGB(130, 140, 160)
@@ -2968,12 +3171,12 @@ FooterLabelRef.Font = Enum.Font.Gotham
 FooterLabelRef.TextXAlignment = Enum.TextXAlignment.Center
 FooterLabelRef.Parent = MainFrame
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
+table.insert(Connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then return end
 	if input.KeyCode == Enum.KeyCode.LeftControl then
 		MainFrame.Visible = not MainFrame.Visible
 	end
-end)
+end))
 
 -- حلقة الترجمة: تراقب واجهات (ماب سرقت البيض) و(فريق) وتترجمها حسب اللغة المختارة
 task.spawn(function()
