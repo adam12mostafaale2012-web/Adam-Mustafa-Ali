@@ -241,7 +241,7 @@ task.spawn(function()
 	pcall(function()
 		local startupSound = Instance.new("Sound")
 		startupSound.SoundId = "rbxassetid://4590657391"
-		startupSound.Volume = 5.0
+		startupSound.Volume = 1.0
 		startupSound.Parent = SoundService
 		startupSound:Play()
 		
@@ -1006,7 +1006,21 @@ function EggsMap.NameFor(lang)
 end
 
 -- ترجمة نص واحد عبر Google Translate (تحافظ على الأرقام والاسم)
-function EggsMap.TranslateRaw(text, lang)
+-- يحوّل الأرقام لعلامات {1},{2}.. عشان نفس الجملة بأرقام مختلفة تستخدم نفس الترجمة (بدل طلب جديد لكل رقم)
+function EggsMap.NumTemplate(text)
+	local nums = {}
+	local t = text:gsub("%d+[%.,]?%d*", function(n)
+		table.insert(nums, n)
+		return "{" .. #nums .. "}"
+	end)
+	return t, nums
+end
+
+function EggsMap.FillNums(s, nums)
+	return (s:gsub("{%s*(%d+)%s*}", function(i) return nums[tonumber(i)] or "" end))
+end
+
+function EggsMap.TranslateRaw(text, lang, keepTemplate)
 	local t = text
 	t = t:gsub("ادم وياسين", "{N}")
 	t = t:gsub("ADAM & YASEEN", "{N}")
@@ -1028,7 +1042,9 @@ function EggsMap.TranslateRaw(text, lang)
 		end
 	end
 
-	out = out:gsub("{%s*(%d+)%s*}", function(i) return nums[tonumber(i)] or "" end)
+	if not keepTemplate then
+		out = out:gsub("{%s*(%d+)%s*}", function(i) return nums[tonumber(i)] or "" end)
+	end
 	local name = EggsMap.NameFor(lang)
 	out = out:gsub("{%s*[Nn]%s*}", function() return name end)
 	return out
@@ -1041,7 +1057,7 @@ function EggsMap.ProcessQueue()
 	task.spawn(function()
 		while #ext.Queue > 0 do
 			local item = table.remove(ext.Queue, 1)
-			local ok, res = pcall(EggsMap.TranslateRaw, item.text, item.lang)
+			local ok, res = pcall(EggsMap.TranslateRaw, item.text, item.lang, true)
 			if ok and res and res ~= "" then
 				ext.Cache[item.key] = res
 			else
@@ -1072,9 +1088,10 @@ function EggsMap.Desired(orig, lang)
 	if orig:find("<") and orig:find(">") then return orig, false end
 
 	local ext = EggsMap.Ext
-	local key = lang .. "|" .. orig
+	local tmpl, nums = EggsMap.NumTemplate(orig)
+	local key = lang .. "|" .. tmpl
 	local cached = ext.Cache[key]
-	if cached then return cached, false end
+	if cached then return EggsMap.FillNums(cached, nums), false end
 	local failedAt = ext.Failed[key]
 	if failedAt and os.clock() - failedAt < 15 then return orig, false end
 	if ext.Count >= 400 then return orig, false end
@@ -1219,6 +1236,7 @@ function EggsMap.ScanTeamLabels(objs)
 		end
 	end
 	EggsMap.EnsureBoxNumber()
+	EggsMap.HookBoxButtons()
 
 	if EggsMap.SizeLabel and EggsMap.SizeLabel.Parent then return end
 	for _, d in ipairs(objs) do
@@ -1257,10 +1275,24 @@ end
 -- 🔢 رقم حجم المربع: بنقرأ حجم مربعات اللاعبين التانيين (HumanoidRootPart / Head) ونعرض أكبر قيمة
 EggsMap.BoxBase = 2     -- الحجم الافتراضي للمربع (المستوى 1)
 EggsMap.BoxStep = 1     -- مقدار الزيادة في كل ضغطة (+): واحد
+EggsMap.BoxHooked = setmetatable({}, {__mode = "k"})
+
+-- أي ضغطة على (+) أو (-) بتشغّل تحديث الرقم كل فريم لفترة قصيرة، فالرقم يتبع المربع فوراً
+function EggsMap.HookBoxButtons()
+	for _, b in ipairs({EggsMap.MinusBtn, EggsMap.PlusBtn}) do
+		if b and b.Parent and not EggsMap.BoxHooked[b] then
+			EggsMap.BoxHooked[b] = true
+			local function burst() EggsMap.BoxBurstUntil = os.clock() + 1.5 end
+			pcall(function() b.MouseButton1Down:Connect(burst) end)
+			pcall(function() b.Activated:Connect(burst) end)
+		end
+	end
+end
 
 function EggsMap.BoxValueText()
 	local now = os.clock()
-	if now - (EggsMap.BoxLast or 0) >= 0.2 then
+	local gap = (now < (EggsMap.BoxBurstUntil or 0)) and 0 or 0.05
+	if now - (EggsMap.BoxLast or 0) >= gap then
 		EggsMap.BoxLast = now
 		local best
 		for _, p in ipairs(Players:GetPlayers()) do
@@ -1917,6 +1949,8 @@ FlyInput.FocusLost:Connect(function()
 	if num then 
 		FlySpeedVal = math.clamp(math.floor(num), 1, 100) 
 		FlyInput.Text = tostring(FlySpeedVal) 
+	else
+		FlyInput.Text = tostring(FlySpeedVal)
 	end
 	updateFlyUI()
 end)
@@ -1978,6 +2012,13 @@ table.insert(Connections, RunService.RenderStepped:Connect(function()
 				if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir = moveDir + Vector3.new(0, 1, 0) end
 				if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir = moveDir - Vector3.new(0, 1, 0) end
 				
+				if moveDir.Magnitude < 0.01 then
+					local rx, fz = EggsMap.FlyAxis(char:FindFirstChildOfClass("Humanoid"))
+					if rx then
+						moveDir = camera.CFrame.RightVector * rx + camera.CFrame.LookVector * fz
+					end
+				end
+				if moveDir.Magnitude > 1 then moveDir = moveDir.Unit end
 				BodyVelocity.Velocity = moveDir * (FlySpeedVal * 0.9)
 				BodyGyro.CFrame = camera.CFrame
 			end
@@ -1986,6 +2027,29 @@ table.insert(Connections, RunService.RenderStepped:Connect(function()
 end))
 
 updateFlyUI()
+
+-- 📱 قراءة اتجاه الجويستيك/الدراع للطيران (عشان الطيران يشتغل على الموبايل مو بس الكيبورد)
+EggsMap.FlyAxis = function(hum)
+	if EggsMap.FlyCtl == nil then
+		EggsMap.FlyCtl = false
+		pcall(function()
+			local ps = LocalPlayer:FindFirstChild("PlayerScripts")
+			local pm = ps and ps:FindFirstChild("PlayerModule")
+			if pm then EggsMap.FlyCtl = require(pm):GetControls() or false end
+		end)
+	end
+	if EggsMap.FlyCtl then
+		local ok, v = pcall(function() return EggsMap.FlyCtl:GetMoveVector() end)
+		if ok and typeof(v) == "Vector3" and v.Magnitude > 0.01 then
+			return v.X, -v.Z
+		end
+	end
+	if hum and hum.MoveDirection.Magnitude > 0.01 and Workspace.CurrentCamera then
+		local rel = Workspace.CurrentCamera.CFrame:VectorToObjectSpace(hum.MoveDirection)
+		return rel.X, -rel.Z
+	end
+	return nil
+end
 
 -- 3. Noclip Button (Y: 144)
 local NoclipTouched = setmetatable({}, {__mode = "k"})
@@ -3186,6 +3250,264 @@ task.spawn(function()
 		end
 		task.wait(0.5)
 	end
+end)
+
+-- ========================================================
+-- ✨ طبقة التجميل (Glass UI + أنيميشن + تمرير + تناسب مع الشاشة)
+--    بتتطبق فوق الواجهة الأصلية من غير ما تغيّر منطق أي زر.
+--    لو حصل فيها أي خطأ الواجهة بتفضل شغالة عادي (كلها داخل pcall).
+-- ========================================================
+pcall(function()
+	local TweenService = game:GetService("TweenService")
+	local WHITE = Color3.fromRGB(255, 255, 255)
+
+	local function tween(obj, t, props, style, dir)
+		local tw = TweenService:Create(obj, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+		tw:Play()
+		return tw
+	end
+
+	-- ===== 1) تمرير (Scroll): الواجهة طولها 970 (كمبيوتر) / 870 (هاتف) وكانت بتطلع برّه الشاشات الصغيرة =====
+	local skip = {}
+	skip[TitleFrame] = true
+	if ServerHopFrame then skip[ServerHopFrame] = true end
+	if UpdatesFrame then skip[UpdatesFrame] = true end
+	if ThemeFrame then skip[ThemeFrame] = true end
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "AdamScroll"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Size = UDim2.new(1, 0, 1, -54)
+	scroll.Position = UDim2.new(0, 0, 0, 54)
+	scroll.Active = true
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = 3
+	scroll.ScrollBarImageColor3 = CurrentThemeColor
+	scroll.ScrollBarImageTransparency = 0.2
+	scroll.ElasticBehavior = Enum.ElasticBehavior.Never
+	scroll.CanvasSize = UDim2.new(0, 0, 0, MainFrame.Size.Y.Offset - 54)
+	scroll.ZIndex = 1
+	scroll.Parent = MainFrame
+
+	local moved = {}
+	for _, ch in ipairs(MainFrame:GetChildren()) do
+		if ch:IsA("GuiObject") and ch ~= scroll and not skip[ch] then
+			table.insert(moved, ch)
+		end
+	end
+	local origPos = {}
+	local moveOk = pcall(function()
+		for _, ch in ipairs(moved) do
+			local p = ch.Position
+			origPos[ch] = p
+			ch.Position = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset - 54)
+			ch.Parent = scroll
+		end
+	end)
+	if not moveOk then
+		-- لو حصل أي مشكلة نرجّع كل شي مكانه زي الأصل
+		for _, ch in ipairs(moved) do
+			pcall(function()
+				ch.Parent = MainFrame
+				if origPos[ch] then ch.Position = origPos[ch] end
+			end)
+		end
+		scroll:Destroy()
+		scroll = nil
+	end
+
+	local fullH = MainFrame.Size.Y.Offset
+	local lastSet = nil
+	local fit = Instance.new("UIScale")
+	fit.Name = "AdamFit"
+	fit.Parent = MainFrame
+	local baseScale = 1
+
+	local function relayout()
+		local cam = Workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		local cur = MainFrame.Size.Y.Offset
+		if cur ~= lastSet then fullH = cur end -- حجم جديد اتحدد (اختيار كمبيوتر / هاتف)
+		baseScale = math.clamp((vp.Y - 40) / 700, 0.72, 1)
+		fit.Scale = baseScale
+		if scroll then
+			scroll.CanvasSize = UDim2.new(0, 0, 0, fullH - 54)
+			local target = math.min(fullH, math.max(320, math.floor((vp.Y - 70) / baseScale)))
+			if target ~= cur then
+				lastSet = target
+				MainFrame.Size = UDim2.new(MainFrame.Size.X.Scale, MainFrame.Size.X.Offset, 0, target)
+				return
+			end
+		end
+		lastSet = cur
+	end
+	relayout()
+	table.insert(Connections, MainFrame:GetPropertyChangedSignal("Size"):Connect(relayout))
+	if Workspace.CurrentCamera then
+		table.insert(Connections, Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(relayout))
+	end
+
+	-- ===== 2) الخلفية والإطار =====
+	MainFrame.BackgroundColor3 = WHITE
+	MainFrame.BackgroundTransparency = 0
+	local glass = Instance.new("UIGradient")
+	glass.Name = "AdamGlass"
+	glass.Rotation = 90
+	glass.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 38, 62)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 12, 20)),
+	})
+	glass.Parent = MainFrame
+
+	local accentLine = Instance.new("Frame")
+	accentLine.Name = "AdamAccentLine"
+	accentLine.AnchorPoint = Vector2.new(0.5, 0)
+	accentLine.Position = UDim2.new(0.5, 0, 0, 54)
+	accentLine.Size = UDim2.new(0.92, 0, 0, 2)
+	accentLine.BackgroundColor3 = CurrentThemeColor
+	accentLine.BorderSizePixel = 0
+	accentLine.ZIndex = 2
+	accentLine.Parent = MainFrame
+	local lineFade = Instance.new("UIGradient")
+	lineFade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	lineFade.Parent = accentLine
+
+	-- إطار متحرك (الحافة بتلف بالألوان) + نبضة للزر العائم
+	TweenService:Create(GradientStroke, TweenInfo.new(7, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360}):Play()
+	TweenService:Create(ToggleStroke, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Transparency = 0.6}):Play()
+	local toggleSheen = Instance.new("UIGradient")
+	toggleSheen.Rotation = 90
+	toggleSheen.Color = ColorSequence.new(WHITE, Color3.fromRGB(175, 180, 195))
+	toggleSheen.Parent = ToggleBtn
+
+	-- ===== 3) الأزرار وخانات الكتابة =====
+	local styled = setmetatable({}, {__mode = "k"})
+
+	local function styleButton(b)
+		if styled[b] then return end
+		styled[b] = true
+		local isHeader = (b == CloseUIBtn or b == LangBtnRef)
+		local baseTextSize = b.TextSize
+		local corner = b:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, isHeader and 6 or 8)
+		corner.Parent = b
+		if not isHeader then
+			b.AutoButtonColor = false
+			b.TextScaled = true
+			local limit = Instance.new("UITextSizeConstraint")
+			limit.MaxTextSize = baseTextSize + 3
+			limit.MinTextSize = 7
+			limit.Parent = b
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 6)
+			pad.PaddingRight = UDim.new(0, 6)
+			pad.PaddingTop = UDim.new(0, 3)
+			pad.PaddingBottom = UDim.new(0, 3)
+			pad.Parent = b
+		end
+		local stroke = Instance.new("UIStroke")
+		stroke.Name = "AdamBtnStroke"
+		stroke.Color = WHITE
+		stroke.Transparency = 0.85
+		stroke.Thickness = 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = b
+		if not isHeader then
+			local sheen = Instance.new("UIGradient")
+			sheen.Rotation = 90
+			sheen.Color = ColorSequence.new(WHITE, Color3.fromRGB(214, 214, 224))
+			sheen.Parent = b
+		end
+		local press = Instance.new("UIScale")
+		press.Name = "AdamPress"
+		press.Parent = b
+		b.MouseEnter:Connect(function()
+			tween(stroke, 0.15, {Transparency = 0.25, Color = CurrentThemeColor})
+		end)
+		b.MouseLeave:Connect(function()
+			tween(stroke, 0.2, {Transparency = 0.85, Color = WHITE})
+			tween(press, 0.12, {Scale = 1})
+		end)
+		b.MouseButton1Down:Connect(function()
+			tween(press, 0.08, {Scale = 0.95})
+		end)
+		b.MouseButton1Up:Connect(function()
+			tween(press, 0.18, {Scale = 1}, Enum.EasingStyle.Back)
+		end)
+	end
+
+	local function styleInput(tb)
+		if styled[tb] then return end
+		styled[tb] = true
+		local corner = tb:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = tb
+		tb.PlaceholderColor3 = Color3.fromRGB(125, 135, 160)
+		local idle = Color3.fromRGB(70, 82, 112)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = idle
+		stroke.Transparency = 0.35
+		stroke.Thickness = 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = tb
+		tb.Focused:Connect(function()
+			tween(stroke, 0.15, {Color = CurrentThemeColor, Transparency = 0})
+		end)
+		tb.FocusLost:Connect(function()
+			tween(stroke, 0.2, {Color = idle, Transparency = 0.35})
+		end)
+	end
+
+	for _, d in ipairs(MainFrame:GetDescendants()) do
+		if d:IsA("TextButton") then
+			pcall(styleButton, d)
+		elseif d:IsA("TextBox") then
+			pcall(styleInput, d)
+		end
+	end
+
+	-- عنوان الواجهة: يتصغّر تلقائياً لو النص طويل بدل ما ينقطع
+	pcall(function()
+		TitleLabel.TextScaled = true
+		local tl = Instance.new("UITextSizeConstraint")
+		tl.MaxTextSize = 14
+		tl.MinTextSize = 8
+		tl.Parent = TitleLabel
+	end)
+
+	-- ✅ ضمان إن زر الإغلاق (X) وزر اللغة والعنوان ظاهرين فوق كل شي
+	pcall(function()
+		CloseUIBtn.Visible = true
+		CloseUIBtn.Text = "X"
+		CloseUIBtn.ZIndex = 10
+		LangBtnRef.Visible = true
+		LangBtnRef.ZIndex = 10
+		TitleLabel.ZIndex = 10
+	end)
+
+	-- ===== 4) أنيميشن الظهور + مزامنة لون الثيم =====
+	table.insert(Connections, MainFrame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if MainFrame.Visible then
+			fit.Scale = baseScale * 0.9
+			tween(fit, 0.25, {Scale = baseScale}, Enum.EasingStyle.Back)
+		end
+	end))
+
+	task.spawn(function()
+		while ScreenGui and ScreenGui.Parent do
+			local col = CurrentThemeColor
+			pcall(function()
+				accentLine.BackgroundColor3 = col
+				if scroll then scroll.ScrollBarImageColor3 = col end
+			end)
+			task.wait(0.3)
+		end
+	end)
 end)
 
 -- ========================================================
@@ -4925,7 +5247,7 @@ task.spawn(function()
 
 		-- الأزرار تبقى شفافة أكتر عشان الصورة تبان من تحتها
 		EggsMap.BtnAlpha = 0.62
-		for _, ch in ipairs(MainFrame:GetChildren()) do
+		for _, ch in ipairs(MainFrame:GetDescendants()) do
 			if ch:IsA("GuiObject") and ch ~= bg and ch ~= shade and math.abs(ch.BackgroundTransparency - 0.35) < 0.001 then
 				ch.BackgroundTransparency = EggsMap.BtnAlpha
 			end
