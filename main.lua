@@ -55,7 +55,6 @@ local InstantInteractEnabled = false
 local ESPEnabled = false
 local MM2ESPEnabled = false
 local MultiJumpEnabled = false
-local FPSBoostEnabled = false
 
 local MvsActiveState = false
 local MvsLoadedInstance = nil
@@ -99,7 +98,7 @@ local TitleLabel, LangBtnRef, SpeedBtnRef, FlyBtnRef, PlatformBtnRef
 local TeleportBtnRef, TeleportInputRef, ServerHopPanelBtnRef, UpdatesPanelBtnRef, ThemePanelBtnRef
 local SavePosBtnRef, LoadPosBtnRef
 local CountryLabelRef, FooterLabelRef
-local MVSButtonRef, FPSBoostBtnRef
+local MVSButtonRef
 local ServerHopFrame, ServerHopCloseBtn, ServerHopInfoLabel, ServerHopInput, HopOnceBtn, AutoHopBtn
 local UpdatesFrame, UpdatesCloseBtn, UpdatesTitle, UpdatesTextLabel, UpdatesScroll
 local ThemeFrame, ThemeCloseBtn, ThemeTitleText, ThemeGreenBtn, ThemeRedBtn, ThemeBlueBtn, ThemePurpleBtn
@@ -118,7 +117,6 @@ local Translations = {
 		MvsTextActive = "فريق: تفعيل",
 		MvsTextClosed = "فريق: غلق",
 		EggsMapText = "ماب سرقت البيض",
-		FPSBoostText = "مضاد اللاج وسلاسة اللعبة 🚀",
 		TeleportBtn = "انتقال 🚀",
 		TeleportPlaceholder = "اكتب اسم اللاعب...",
 		ServerHopBtn = "نظام تبديل السيرفرات",
@@ -154,13 +152,12 @@ local Translations = {
 7. 🔪 كشف أدوار Murder Mystery 2: تحديد القاتل (أحمر)، الشريف (أزرق)، البريء (أصفر).
 8. 🚀 القفز المتعدد اللانهائي: نط متعدد في الهواء بدون توقف.
 9. ⚔️ فريق: نظام تفعيل وغلق تفاعلي بضغطة زر مع تنظيف كامل للذاكرة.
-10. ⚡ مضاد اللاج (FPS Boost): إزالة الظلال والتاكتشرز لرفع السلاسة والفريمات.
-11. 📍 حفظ وإعادة الانتقال (Waypoint): حفظ الموقع والعودة إليه بزر الانتقال.
-12. 👤 الانتقال للاعبين: الانتقال المباشر لأي لاعب بكتابة اسمه فقط.
-13. 🌐 نظام تبديل السيرفرات (Server Hop): دخول سيرفرات فاضية بنقرة واحدة.
-14. 🎨 مخصص الألوان (Theme Color): خيارات تغيير لون الواجهة (أخضر، أحمر، أزرق، بنفسجي).
-15. 📱💻 دعم جميع الأجهزة: وضع مخصص ومريح للكمبيوتر والموبايل.
-16. ⚙️ نظام الصيانة الحية: نظام حماية وإغلاق فوري يدار بواسطة المهندس أدم.
+10. 📍 حفظ وإعادة الانتقال (Waypoint): حفظ الموقع والعودة إليه بزر الانتقال.
+11. 👤 الانتقال للاعبين: الانتقال المباشر لأي لاعب بكتابة اسمه فقط.
+12. 🌐 نظام تبديل السيرفرات (Server Hop): دخول سيرفرات فاضية بنقرة واحدة.
+13. 🎨 مخصص الألوان (Theme Color): خيارات تغيير لون الواجهة (أخضر، أحمر، أزرق، بنفسجي).
+14. 📱💻 دعم جميع الأجهزة: وضع مخصص ومريح للكمبيوتر والموبايل.
+15. ⚙️ نظام الصيانة الحية: نظام حماية وإغلاق فوري يدار بواسطة المهندس أدم.
 ]],
 		Country = "الموقع: ",
 		CountryLoading = "الموقع: جاري التحميل...",
@@ -183,7 +180,6 @@ local Translations = {
 		MvsTextActive = "Team: ON",
 		MvsTextClosed = "Team: OFF",
 		EggsMapText = "Steal the Eggs Map",
-		FPSBoostText = "FPS Boost & Anti-Lag 🚀",
 		TeleportBtn = "Teleport 🚀",
 		TeleportPlaceholder = "Enter Player Name...",
 		ServerHopBtn = "Server Hop Switcher",
@@ -219,13 +215,12 @@ local Translations = {
 7. 🔪 MM2 Role Reveal: Identifies Murderers (Red), Sheriffs (Blue), and Innocents (Yellow).
 8. 🚀 Infinite Multi-Jump: Infinite airborne jumping capability.
 9. ⚔️ Team Hub: Interactive toggle script system with clean memory wipe.
-10. ⚡ FPS Boost / Anti-Lag: Removes lag, shadows, and textures for ultra smoothness.
-11. 📍 Waypoint Teleport: Save position and teleport via buttons.
-12. 👤 Player Teleport: Teleport directly to any player by entering their name.
-13. 🌐 Server Hop System: Switch to smaller or custom player threshold servers.
-14. 🎨 Theme Color Customizer: Change script main visual color (Green, Red, Blue, Purple).
-15. 📱💻 Dual Platform Support: Optimized layouts for both PC and Mobile devices.
-16. ⚙️ Instant Maintenance System: Safety system managed by Developer Adam.
+10. 📍 Waypoint Teleport: Save position and teleport via buttons.
+11. 👤 Player Teleport: Teleport directly to any player by entering their name.
+12. 🌐 Server Hop System: Switch to smaller or custom player threshold servers.
+13. 🎨 Theme Color Customizer: Change script main visual color (Green, Red, Blue, Purple).
+14. 📱💻 Dual Platform Support: Optimized layouts for both PC and Mobile devices.
+15. ⚙️ Instant Maintenance System: Safety system managed by Developer Adam.
 ]],
 		Country = "Region: ",
 		CountryLoading = "Region: Syncing...",
@@ -343,7 +338,7 @@ EggsMap.StopIntroMusic = function(fadeTime)
 end
 
 -- 🎬 مقدمة سينمائية احترافية: "ادم وياسين" (بتشتغل بعد ما تختار نوع الجهاز: كمبيوتر أو هاتف)
-EggsMap.PlayIntro = function()
+EggsMap.PlayIntroOld = function()
 	if EggsMap.IntroPlayed then return end
 	EggsMap.IntroPlayed = true
 
@@ -733,6 +728,450 @@ EggsMap.PlayIntro = function()
 	pcall(function() if IntroGui then IntroGui:Destroy() end end)
 end
 
+-- 🎬 مقدمة احترافية "ادم وياسين" (بتشتغل بعد ما تختار نوع الجهاز) - بتتأقلم مع الهاتف والكمبيوتر
+--    شعار بحلقة مذنّب + اسم بتدرّج لامع + شريط تحميل بحالات + اضغط للتخطي
+EggsMap.PlayIntroNew = function()
+	if EggsMap.IntroPlayed then return end
+	EggsMap.IntroPlayed = true
+
+	local IntroGui, blur, skipConn
+	pcall(function()
+		local TweenService = game:GetService("TweenService")
+		local accent = CurrentThemeColor
+		local white = Color3.fromRGB(255, 255, 255)
+		local soft = accent:Lerp(white, 0.55)
+		local isAR = (CurrentLang ~= "EN")
+		local cam = Workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(800, 450)
+		-- التصميم الأصلي 640x400 وبيتكبّر/يتصغّر حسب الشاشة (هاتف أو كمبيوتر)
+		local base = math.clamp(math.min(vp.X / 700, vp.Y / 440), 0.45, 1.15)
+		if EggsMap.IsMobile then base = base * 0.95 end
+		local skipped = false
+		local rng = Random.new()
+		local T0 = os.clock()
+
+		IntroGui = Instance.new("ScreenGui")
+		IntroGui.Name = "Legendary_Intro"
+		IntroGui.ResetOnSpawn = false
+		IntroGui.IgnoreGuiInset = true
+		IntroGui.DisplayOrder = 2147483647
+		IntroGui.Parent = ScreenGui.Parent or PlayerGui
+
+		-- ===== أدوات مساعدة =====
+		local function tw(obj, t, props, style, dir)
+			local tween = TweenService:Create(obj, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+			tween:Play()
+			return tween
+		end
+		local function pulse(obj, t, props)
+			local tween = TweenService:Create(obj, TweenInfo.new(t, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), props)
+			tween:Play()
+			return tween
+		end
+		local function spin(obj, t)
+			local tween = TweenService:Create(obj, TweenInfo.new(t, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360})
+			tween:Play()
+			return tween
+		end
+		local function round(obj, r)
+			local c = Instance.new("UICorner")
+			c.CornerRadius = r or UDim.new(1, 0)
+			c.Parent = obj
+			return c
+		end
+		local function circle(parent, size, y)
+			local f = Instance.new("Frame")
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.Position = UDim2.new(0.5, 0, 0, y)
+			f.Size = UDim2.new(0, size, 0, size)
+			f.BackgroundTransparency = 1
+			f.BorderSizePixel = 0
+			round(f)
+			f.Parent = parent
+			return f
+		end
+		local function ring(frame, thick, color, transp)
+			local st = Instance.new("UIStroke")
+			st.Thickness = thick
+			st.Color = color
+			st.Transparency = transp
+			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			st.Parent = frame
+			return st
+		end
+		local function label(parent, text, font, size, y, h)
+			local l = Instance.new("TextLabel")
+			l.AnchorPoint = Vector2.new(0.5, 0.5)
+			l.Position = UDim2.new(0.5, 0, 0, y)
+			l.Size = UDim2.new(1, 0, 0, h)
+			l.BackgroundTransparency = 1
+			l.Text = text
+			l.Font = font
+			l.TextSize = size
+			l.TextColor3 = white
+			l.TextTransparency = 1
+			l.Parent = parent
+			return l
+		end
+		local cometSeq = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.3, 0.1),
+			NumberSequenceKeypoint.new(0.55, 0.9),
+			NumberSequenceKeypoint.new(0.9, 0.9),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+
+		-- ===== الخلفية (CanvasGroup عشان كل شي يختفي بنعومة) =====
+		local Backdrop = Instance.new("CanvasGroup")
+		Backdrop.Size = UDim2.new(1, 0, 1, 0)
+		Backdrop.BackgroundColor3 = Color3.fromRGB(5, 7, 14)
+		Backdrop.BorderSizePixel = 0
+		Backdrop.GroupTransparency = 1
+		Backdrop.Active = true
+		Backdrop.Parent = IntroGui
+
+		local Bg = Instance.new("Frame")
+		Bg.Size = UDim2.new(1, 0, 1, 0)
+		Bg.BackgroundColor3 = white
+		Bg.BorderSizePixel = 0
+		Bg.Parent = Backdrop
+		local BgGrad = Instance.new("UIGradient")
+		BgGrad.Rotation = 90
+		BgGrad.Color = ColorSequence.new(Color3.fromRGB(30, 38, 70), Color3.fromRGB(5, 7, 14))
+		BgGrad.Parent = Bg
+
+		-- جزيئات صاعدة بهدوء
+		for i = 1, 22 do
+			local dot = Instance.new("Frame")
+			local sz = rng:NextInteger(2, 4)
+			local sx = rng:NextNumber(0.02, 0.98)
+			local sy = rng:NextNumber(0.35, 1.0)
+			dot.Size = UDim2.new(0, sz, 0, sz)
+			dot.Position = UDim2.new(sx, 0, sy, 0)
+			dot.BackgroundColor3 = (i % 3 == 0) and white or accent
+			dot.BackgroundTransparency = 1
+			dot.BorderSizePixel = 0
+			round(dot)
+			dot.Parent = Backdrop
+			local life = rng:NextNumber(4.5, 7.5)
+			local rise = rng:NextNumber(0.2, 0.45)
+			local alpha = rng:NextNumber(0.4, 0.8)
+			task.delay(rng:NextNumber(0, 1.5), function()
+				if dot.Parent then
+					tw(dot, 0.8, {BackgroundTransparency = alpha})
+					tw(dot, life, {Position = UDim2.new(sx, 0, sy - rise, 0)}, Enum.EasingStyle.Linear)
+				end
+			end)
+		end
+
+		-- ظلال خفيفة فوق وتحت (Vignette)
+		for _, v in ipairs({{0, 90}, {1, 270}}) do
+			local f = Instance.new("Frame")
+			f.AnchorPoint = Vector2.new(0, v[1])
+			f.Position = UDim2.new(0, 0, v[1], 0)
+			f.Size = UDim2.new(1, 0, 0.3, 0)
+			f.BackgroundColor3 = Color3.new(0, 0, 0)
+			f.BorderSizePixel = 0
+			local g = Instance.new("UIGradient")
+			g.Rotation = v[2]
+			g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1)})
+			g.Parent = f
+			f.Parent = Backdrop
+		end
+
+		local Flash = Instance.new("Frame")
+		Flash.Size = UDim2.new(1, 0, 1, 0)
+		Flash.BackgroundColor3 = white
+		Flash.BackgroundTransparency = 1
+		Flash.BorderSizePixel = 0
+		Flash.ZIndex = 15
+		Flash.Parent = Backdrop
+
+		-- ===== الحاوية الرئيسية (640x400) =====
+		local Container = Instance.new("Frame")
+		Container.AnchorPoint = Vector2.new(0.5, 0.5)
+		Container.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Container.Size = UDim2.new(0, 640, 0, 400)
+		Container.BackgroundTransparency = 1
+		Container.Parent = Backdrop
+		local ContainerScale = Instance.new("UIScale")
+		ContainerScale.Scale = base
+		ContainerScale.Parent = Container
+
+		local LOGO_Y = 112
+
+		-- توهّج ناعم خلف الشعار
+		local glows = {}
+		for i, info in ipairs({{300, 0.95}, {230, 0.92}, {170, 0.88}}) do
+			local g = circle(Container, info[1], LOGO_Y)
+			g.BackgroundColor3 = accent
+			local gs = Instance.new("UIScale")
+			gs.Parent = g
+			glows[i] = {frame = g, scale = gs, target = info[2]}
+		end
+
+		-- هالات نابضة حوالين الشعار
+		local halos = {}
+		for _, info in ipairs({{128, 6, 0.86}, {150, 9, 0.93}}) do
+			local h = circle(Container, info[1], LOGO_Y)
+			local st = ring(h, info[2], accent, 1)
+			table.insert(halos, {stroke = st, base = info[3]})
+		end
+
+		-- الشعار: دائرة بحلقة مذنّب بتلف + حرفين A·Y
+		local Logo = circle(Container, 104, LOGO_Y)
+		Logo.BackgroundColor3 = Color3.fromRGB(12, 16, 32)
+		local LogoScale = Instance.new("UIScale")
+		LogoScale.Scale = 0.6
+		LogoScale.Parent = Logo
+		local LogoStroke = ring(Logo, 3, accent, 1)
+		local Comet = Instance.new("UIGradient")
+		Comet.Transparency = cometSeq
+		Comet.Parent = LogoStroke
+		local Inner = circle(Logo, 86, 52)
+		local InnerStroke = ring(Inner, 1, soft, 1)
+		local Mono = label(Logo, "A·Y", Enum.Font.GothamBlack, 30, 52, 40)
+		local MonoShine = Instance.new("UIGradient")
+		MonoShine.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, white),
+			ColorSequenceKeypoint.new(0.5, soft),
+			ColorSequenceKeypoint.new(1, white),
+		})
+		MonoShine.Parent = Mono
+
+		-- الاسم الرئيسي
+		local Title = label(Container, "ادم وياسين", Enum.Font.GothamBlack, 54, 236, 72)
+		local TitleStroke = Instance.new("UIStroke")
+		TitleStroke.Thickness = 1.5
+		TitleStroke.Color = accent
+		TitleStroke.Transparency = 1
+		TitleStroke.Parent = Title
+		local TitleShine = Instance.new("UIGradient")
+		TitleShine.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, white),
+			ColorSequenceKeypoint.new(0.5, soft),
+			ColorSequenceKeypoint.new(1, white),
+		})
+		TitleShine.Offset = Vector2.new(-1, 0)
+		TitleShine.Parent = Title
+		local TitleScale = Instance.new("UIScale")
+		TitleScale.Scale = 0.92
+		TitleScale.Parent = Title
+
+		-- الخط الفاصل
+		local Divider = Instance.new("Frame")
+		Divider.AnchorPoint = Vector2.new(0.5, 0.5)
+		Divider.Position = UDim2.new(0.5, 0, 0, 274)
+		Divider.Size = UDim2.new(0, 0, 0, 2)
+		Divider.BackgroundColor3 = accent
+		Divider.BorderSizePixel = 0
+		round(Divider)
+		local DivFade = Instance.new("UIGradient")
+		DivFade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		DivFade.Parent = Divider
+		Divider.Parent = Container
+
+		-- الاسم بالإنجليزي (بيظهر حرف حرف) + السطر الصغير
+		local Sub = label(Container, "A D A M   &   Y A S E E N", Enum.Font.GothamBold, 15, 296, 22)
+		Sub.TextColor3 = Color3.fromRGB(175, 188, 215)
+		Sub.TextTransparency = 0
+		Sub.MaxVisibleGraphemes = 0
+		local Tag = label(Container, "⚡  LEGENDARY EDITION  ⚡", Enum.Font.GothamBold, 11, 320, 16)
+		Tag.TextColor3 = soft
+
+		-- شريط التحميل + الحالة
+		local BarTrack = Instance.new("Frame")
+		BarTrack.AnchorPoint = Vector2.new(0.5, 0.5)
+		BarTrack.Position = UDim2.new(0.5, 0, 0, 352)
+		BarTrack.Size = UDim2.new(0, 260, 0, 4)
+		BarTrack.BackgroundColor3 = Color3.fromRGB(30, 38, 62)
+		BarTrack.BackgroundTransparency = 1
+		BarTrack.BorderSizePixel = 0
+		round(BarTrack)
+		BarTrack.Parent = Container
+		local BarFill = Instance.new("Frame")
+		BarFill.Size = UDim2.new(0, 0, 1, 0)
+		BarFill.BackgroundColor3 = white
+		BarFill.BackgroundTransparency = 1
+		BarFill.BorderSizePixel = 0
+		round(BarFill)
+		local FillGrad = Instance.new("UIGradient")
+		FillGrad.Color = ColorSequence.new(accent, soft)
+		FillGrad.Parent = BarFill
+		BarFill.Parent = BarTrack
+		local Status = label(Container, "", Enum.Font.GothamBold, 12, 374, 18)
+		Status.TextColor3 = Color3.fromRGB(150, 162, 190)
+
+		-- اضغط للتخطي
+		local Hint = Instance.new("TextLabel")
+		Hint.AnchorPoint = Vector2.new(0.5, 1)
+		Hint.Position = UDim2.new(0.5, 0, 1, -16)
+		Hint.Size = UDim2.new(1, 0, 0, 18)
+		Hint.BackgroundTransparency = 1
+		Hint.Text = isAR and "اضغط في أي مكان للتخطي  •  Tap anywhere to skip" or "Tap anywhere to skip"
+		Hint.Font = Enum.Font.Gotham
+		Hint.TextSize = 11
+		Hint.TextColor3 = Color3.fromRGB(125, 136, 162)
+		Hint.TextTransparency = 1
+		Hint.ZIndex = 20
+		Hint.Parent = Backdrop
+
+		local SkipBtn = Instance.new("TextButton")
+		SkipBtn.Size = UDim2.new(1, 0, 1, 0)
+		SkipBtn.BackgroundTransparency = 1
+		SkipBtn.Text = ""
+		SkipBtn.AutoButtonColor = false
+		SkipBtn.ZIndex = 30
+		SkipBtn.Parent = Backdrop
+		SkipBtn.MouseButton1Click:Connect(function()
+			if os.clock() - T0 > 0.7 then skipped = true end
+		end)
+		skipConn = UserInputService.InputBegan:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Return then
+				if os.clock() - T0 > 0.7 then skipped = true end
+			end
+		end)
+
+		local STATUS = {
+			AR = {"جاري تحميل الوحدات…", "تهيئة الواجهة…", "ضبط الإعدادات…", "جاهز ✔"},
+			EN = {"Loading modules…", "Preparing interface…", "Applying settings…", "Ready ✔"},
+		}
+		local function setStatus(p)
+			local set = isAR and STATUS.AR or STATUS.EN
+			local idx = (p >= 1) and 4 or (p >= 0.65) and 3 or (p >= 0.3) and 2 or 1
+			Status.Text = set[idx] .. "   " .. math.floor(p * 100 + 0.5) .. "%"
+		end
+
+		-- ===== بداية المقدمة: الموسيقى والصورة بنفس اللحظة =====
+		tw(Backdrop, 0.35, {GroupTransparency = 0})
+		EggsMap.PlayIntroMusic()
+		T0 = os.clock()
+		local function at(sec)
+			while os.clock() - T0 < sec and not skipped do task.wait(0.02) end
+			return not skipped
+		end
+
+		pcall(function()
+			blur = Instance.new("BlurEffect")
+			blur.Name = "AdamIntroBlur"
+			blur.Size = 0
+			blur.Parent = Lighting
+			tw(blur, 0.9, {Size = 14})
+		end)
+
+		local function timeline()
+			-- 0.25s: الشعار
+			if not at(0.25) then return end
+			tw(Logo, 0.5, {BackgroundTransparency = 0.05})
+			tw(LogoScale, 0.7, {Scale = 1}, Enum.EasingStyle.Back)
+			tw(LogoStroke, 0.5, {Transparency = 0})
+			tw(InnerStroke, 0.6, {Transparency = 0.6})
+			tw(Mono, 0.6, {TextTransparency = 0})
+			spin(Comet, 2.4)
+			TweenService:Create(MonoShine, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Offset = Vector2.new(1, 0)}):Play()
+			MonoShine.Offset = Vector2.new(-1, 0)
+			for _, g in ipairs(glows) do
+				tw(g.frame, 0.9, {BackgroundTransparency = g.target})
+				pulse(g.scale, 1.6, {Scale = 1.1})
+			end
+			for _, h in ipairs(halos) do
+				h.stroke.Transparency = h.base
+				pulse(h.stroke, 1.3, {Transparency = h.base - 0.1})
+			end
+
+			-- 1.0s: اضغط للتخطي
+			task.delay(0.75, function()
+				if Hint.Parent then tw(Hint, 0.6, {TextTransparency = 0.35}) end
+			end)
+
+			-- 0.8s: الاسم
+			if not at(0.8) then return end
+			tw(Title, 0.7, {TextTransparency = 0, Position = UDim2.new(0.5, 0, 0, 228)})
+			tw(TitleStroke, 0.7, {Transparency = 0.5})
+			tw(TitleScale, 0.8, {Scale = 1}, Enum.EasingStyle.Back)
+			tw(TitleShine, 1.6, {Offset = Vector2.new(1, 0)}, Enum.EasingStyle.Linear)
+
+			-- 1.3s: الخط الفاصل
+			if not at(1.3) then return end
+			tw(Divider, 0.7, {Size = UDim2.new(0, 230, 0, 2)}, Enum.EasingStyle.Quart)
+
+			-- 1.5s: الاسم الإنجليزي حرف حرف + شريط التحميل
+			if not at(1.5) then return end
+			task.spawn(function()
+				local total = #Sub.Text
+				local t1 = os.clock()
+				while not skipped do
+					local a = math.clamp((os.clock() - t1) / 1.2, 0, 1)
+					Sub.MaxVisibleGraphemes = math.floor(a * total + 0.5)
+					if a >= 1 then break end
+					task.wait()
+				end
+				Sub.MaxVisibleGraphemes = -1
+			end)
+			task.spawn(function()
+				tw(BarTrack, 0.4, {BackgroundTransparency = 0})
+				tw(BarFill, 0.4, {BackgroundTransparency = 0})
+				tw(Status, 0.4, {TextTransparency = 0})
+				local D = 3.8
+				local tStart = os.clock()
+				while not skipped do
+					local a = math.clamp((os.clock() - tStart) / D, 0, 1)
+					local e = (a < 0.5) and (2 * a * a) or (1 - ((-2 * a + 2) ^ 2) / 2)
+					BarFill.Size = UDim2.new(e, 0, 1, 0)
+					setStatus(e)
+					if a >= 1 then break end
+					task.wait()
+				end
+			end)
+
+			-- 2.4s: السطر الصغير
+			if not at(2.4) then return end
+			tw(Tag, 0.6, {TextTransparency = 0.1})
+
+			-- 5.5s: نبضة النهاية
+			if not at(5.5) then return end
+			tw(Flash, 0.06, {BackgroundTransparency = 0.88})
+			task.delay(0.07, function() if Flash.Parent then tw(Flash, 0.7, {BackgroundTransparency = 1}) end end)
+			tw(LogoScale, 0.12, {Scale = 1.14})
+			task.delay(0.13, function() tw(LogoScale, 0.5, {Scale = 1}, Enum.EasingStyle.Back) end)
+			TitleShine.Offset = Vector2.new(-1, 0)
+			tw(TitleShine, 1.0, {Offset = Vector2.new(1, 0)}, Enum.EasingStyle.Linear)
+
+			at(6.3)
+		end
+		timeline()
+
+		-- ===== الاختفاء =====
+		local outT = 0.7
+		if skipped then
+			outT = 0.35
+			EggsMap.StopIntroMusic(0.4)
+		end
+		tw(Hint, 0.2, {TextTransparency = 1})
+		tw(ContainerScale, outT, {Scale = base * 1.06}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tw(Backdrop, outT, {GroupTransparency = 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		if blur then tw(blur, outT, {Size = 0}) end
+		task.wait(outT + 0.05)
+	end)
+
+	-- تنظيف مضمون (حتى لو حصل خطأ في المنتصف)
+	pcall(function() if skipConn then skipConn:Disconnect() end end)
+	pcall(function() if blur then blur:Destroy() end end)
+	pcall(function() if IntroGui then IntroGui:Destroy() end end)
+end
+
+-- المقدمة حسب الجهاز: الهاتف = المقدمة الجديدة / الكمبيوتر = المقدمة السينمائية السابقة
+EggsMap.PlayIntro = function()
+	if EggsMap.IsMobile then
+		return EggsMap.PlayIntroNew()
+	end
+	return EggsMap.PlayIntroOld()
+end
+
 local SelectorGui = Instance.new("Frame")
 SelectorGui.Size = UDim2.new(0, 320, 0, 190)
 SelectorGui.Position = UDim2.new(0.5, -160, 0.5, -95)
@@ -788,7 +1227,7 @@ local MobileCorner = Instance.new("UICorner")
 MobileCorner.CornerRadius = UDim.new(0, 8)
 MobileCorner.Parent = MobileBtn
 
-local BaseWidth, BaseHeight = 310, 970
+local BaseWidth, BaseHeight = 310, 410
 
 local MainFrame = Instance.new("Frame")
 MainFrame.Size = UDim2.new(0, BaseWidth, 0, BaseHeight)
@@ -820,50 +1259,280 @@ GradientStroke.Parent = MainStroke
 
 local ToggleBtn = Instance.new("TextButton")
 ToggleBtn.Name = "Legendary_ToggleBtn"
-ToggleBtn.Size = UDim2.new(0, 140, 0, 45)
+ToggleBtn.Size = UDim2.new(0, 158, 0, 52)
 ToggleBtn.Position = UDim2.new(0.02, 0, 0.2, 0)
-ToggleBtn.BackgroundColor3 = Color3.fromRGB(15, 20, 30)
-ToggleBtn.BackgroundTransparency = 0.15
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- اللون الفعلي بييجي من التدرّج (UIGradient)
+ToggleBtn.BackgroundTransparency = 0.04
 ToggleBtn.Text = ""
+ToggleBtn.AutoButtonColor = false
 ToggleBtn.Active = true
 ToggleBtn.Draggable = true
 ToggleBtn.Visible = false
 ToggleBtn.Parent = ScreenGui
 
-local ToggleCorner = Instance.new("UICorner")
-ToggleCorner.CornerRadius = UDim.new(0, 22)
-ToggleCorner.Parent = ToggleBtn
-
 local ToggleStroke = Instance.new("UIStroke")
 ToggleStroke.Thickness = 2.5
 ToggleStroke.Color = CurrentThemeColor
+ToggleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 ToggleStroke.Parent = ToggleBtn
 
-local FlagIcon = Instance.new("ImageLabel")
-FlagIcon.Size = UDim2.new(0, 28, 0, 28)
-FlagIcon.Position = UDim2.new(0.08, 0, 0.5, -14)
-FlagIcon.BackgroundTransparency = 1
-FlagIcon.Image = "rbxassetid://111333712"
-FlagIcon.Parent = ToggleBtn
-
-local FlagCorner = Instance.new("UICorner")
-FlagCorner.CornerRadius = UDim.new(0, 6)
-FlagCorner.Parent = FlagIcon
-
-local BtnText = Instance.new("TextLabel")
-BtnText.Size = UDim2.new(0.58, 0, 1, 0)
-BtnText.Position = UDim2.new(0.38, 0, 0, 0)
-BtnText.BackgroundTransparency = 1
-BtnText.Text = "ADAM"
-BtnText.TextColor3 = Color3.fromRGB(255, 255, 255)
-BtnText.TextSize = 16
-BtnText.Font = Enum.Font.GothamBlack
-BtnText.TextXAlignment = Enum.TextXAlignment.Left
-BtnText.Parent = ToggleBtn
-
+-- ============================================================
+-- 👑 الزر الخارجي الأسطوري: حدود مضيئة بمذنّب بيلف + هالة نابضة + لمعة بتعدّي
+--    + نجوم بتلمع + نبضة لما تضغط + حركة ظهور للواجهة (كلها بتتبع لون الثيم)
+--    لو حصل أي خطأ في التأثيرات الزر بيفضل شغّال عادي (كلها داخل pcall).
+-- ============================================================
 ToggleBtn.MouseButton1Click:Connect(function()
 	MainFrame.Visible = not MainFrame.Visible
 end)
+
+pcall(function()
+	local TweenService = game:GetService("TweenService")
+	local WHITE = Color3.fromRGB(255, 255, 255)
+
+	local function tw(obj, t, props, style, dir)
+		local x = TweenService:Create(obj, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+		x:Play()
+		return x
+	end
+	local function loopTw(obj, t, props, style, dir, reverses)
+		TweenService:Create(obj, TweenInfo.new(t, style or Enum.EasingStyle.Linear, dir or Enum.EasingDirection.In, -1, reverses or false), props):Play()
+	end
+	local function corner(obj, r)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, r)
+		c.Parent = obj
+		return c
+	end
+	local function stroke(obj, thick, color, transp)
+		local s = Instance.new("UIStroke")
+		s.Thickness = thick
+		s.Color = color
+		s.Transparency = transp or 0
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = obj
+		return s
+	end
+
+	-- الخلفية: تدرّج غامق + زوايا دائرية (شكل كبسولة)
+	corner(ToggleBtn, 26)
+	local bgGrad = Instance.new("UIGradient")
+	bgGrad.Color = ColorSequence.new(Color3.fromRGB(38, 44, 74), Color3.fromRGB(8, 10, 18))
+	bgGrad.Rotation = 90
+	bgGrad.Parent = ToggleBtn
+
+	-- الحدود: مذنّب مضيء بيلف حوالين الزر
+	local comet = Instance.new("UIGradient")
+	comet.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.1),
+		NumberSequenceKeypoint.new(0.55, 0.92),
+		NumberSequenceKeypoint.new(0.9, 0.92),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	comet.Parent = ToggleStroke
+	loopTw(comet, 2.2, {Rotation = 360})
+
+	-- هالة مضيئة حوالين الزر (نابضة)
+	local halos = {}
+	local function halo(grow, thick, base)
+		local f = Instance.new("Frame")
+		f.Name = "AdamHalo"
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.new(0.5, 0, 0.5, 0)
+		f.Size = UDim2.new(1, grow, 1, grow)
+		f.BackgroundTransparency = 1
+		corner(f, 26 + math.floor(grow / 2))
+		local s = stroke(f, thick, CurrentThemeColor, base)
+		f.Parent = ToggleBtn
+		loopTw(s, 1.3, {Transparency = base - 0.12}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, true)
+		table.insert(halos, {stroke = s, thick = thick})
+	end
+	halo(10, 8, 0.88)
+	halo(22, 12, 0.94)
+
+	-- إطار داخلي رفيع
+	local rim = Instance.new("Frame")
+	rim.AnchorPoint = Vector2.new(0.5, 0.5)
+	rim.Position = UDim2.new(0.5, 0, 0.5, 0)
+	rim.Size = UDim2.new(1, -8, 1, -8)
+	rim.BackgroundTransparency = 1
+	corner(rim, 22)
+	local rimStroke = stroke(rim, 1, CurrentThemeColor, 0.7)
+	rim.Parent = ToggleBtn
+
+	-- الأيقونة (دائرية بحلقة ملوّنة)
+	local FlagIcon = Instance.new("ImageLabel")
+	FlagIcon.Size = UDim2.new(0, 30, 0, 30)
+	FlagIcon.Position = UDim2.new(0, 12, 0.5, -15)
+	FlagIcon.BackgroundTransparency = 1
+	FlagIcon.Image = "rbxassetid://111333712"
+	FlagIcon.Parent = ToggleBtn
+	corner(FlagIcon, 15)
+	local flagStroke = stroke(FlagIcon, 2, CurrentThemeColor, 0)
+
+	-- النص: ADAM بتدرّج لوني بيتحرك + سطر صغير تحته
+	local BtnText = Instance.new("TextLabel")
+	BtnText.Size = UDim2.new(1, -78, 0, 24)
+	BtnText.Position = UDim2.new(0, 52, 0, 7)
+	BtnText.BackgroundTransparency = 1
+	BtnText.Text = "ADAM"
+	BtnText.TextColor3 = WHITE
+	BtnText.TextSize = 19
+	BtnText.Font = Enum.Font.GothamBlack
+	BtnText.TextXAlignment = Enum.TextXAlignment.Left
+	BtnText.Parent = ToggleBtn
+	local titleGrad = Instance.new("UIGradient")
+	titleGrad.Parent = BtnText
+	titleGrad.Offset = Vector2.new(-1, 0)
+	loopTw(titleGrad, 2.2, {Offset = Vector2.new(1, 0)})
+
+	local SubText = Instance.new("TextLabel")
+	SubText.Size = UDim2.new(1, -78, 0, 14)
+	SubText.Position = UDim2.new(0, 52, 0, 31)
+	SubText.BackgroundTransparency = 1
+	SubText.Text = "⚡ LEGENDARY"
+	SubText.TextColor3 = CurrentThemeColor
+	SubText.TextSize = 9
+	SubText.Font = Enum.Font.GothamBold
+	SubText.TextXAlignment = Enum.TextXAlignment.Left
+	SubText.Parent = ToggleBtn
+
+	-- نقطة الحالة (أخضر = الواجهة مفتوحة)
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.new(0, 9, 0, 9)
+	dot.Position = UDim2.new(1, -20, 0.5, -4)
+	dot.BorderSizePixel = 0
+	corner(dot, 5)
+	dot.Parent = ToggleBtn
+	local function refreshDot()
+		dot.BackgroundColor3 = MainFrame.Visible and Color3.fromRGB(0, 255, 140) or Color3.fromRGB(120, 125, 140)
+	end
+	refreshDot()
+	MainFrame:GetPropertyChangedSignal("Visible"):Connect(refreshDot)
+
+	-- لمعة بتعدّي على الزر كل كم ثانية
+	local shine = Instance.new("Frame")
+	shine.Size = UDim2.new(1, 0, 1, 0)
+	shine.BackgroundColor3 = WHITE
+	shine.BorderSizePixel = 0
+	shine.ZIndex = 10
+	corner(shine, 26)
+	local shineGrad = Instance.new("UIGradient")
+	shineGrad.Rotation = 25
+	shineGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.42, 1),
+		NumberSequenceKeypoint.new(0.5, 0.55),
+		NumberSequenceKeypoint.new(0.58, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	shineGrad.Parent = shine
+	shine.Parent = ToggleBtn
+	task.spawn(function()
+		while ScreenGui and ScreenGui.Parent do
+			shineGrad.Offset = Vector2.new(-1, 0)
+			tw(shineGrad, 0.9, {Offset = Vector2.new(1, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			task.wait(3.1)
+		end
+	end)
+
+	-- نجوم بتلمع حوالين الزر
+	local sparks = {}
+	for _, p in ipairs({
+		UDim2.new(0, -6, 0, -8), UDim2.new(1, -8, 0, -10),
+		UDim2.new(0.32, 0, 1, -4), UDim2.new(0.86, 0, 1, -6),
+	}) do
+		local s = Instance.new("TextLabel")
+		s.Size = UDim2.new(0, 14, 0, 14)
+		s.Position = p
+		s.BackgroundTransparency = 1
+		s.Text = "✦"
+		s.TextSize = 13
+		s.Font = Enum.Font.GothamBold
+		s.TextTransparency = 1
+		s.ZIndex = 11
+		s.Parent = ToggleBtn
+		table.insert(sparks, s)
+		task.spawn(function()
+			task.wait(math.random() * 2)
+			while ScreenGui and ScreenGui.Parent do
+				tw(s, 0.35, {TextTransparency = 0, Rotation = 45})
+				task.wait(0.4)
+				tw(s, 0.5, {TextTransparency = 1, Rotation = 90})
+				task.wait(1 + math.random() * 2.5)
+				s.Rotation = 0
+			end
+		end)
+	end
+
+	-- كل الألوان تتبع لون الثيم المختار
+	task.spawn(function()
+		while ScreenGui and ScreenGui.Parent do
+			local c = CurrentThemeColor
+			local soft = c:Lerp(WHITE, 0.55)
+			rimStroke.Color = c
+			flagStroke.Color = c
+			SubText.TextColor3 = soft
+			for _, h in ipairs(halos) do h.stroke.Color = c end
+			for _, s in ipairs(sparks) do s.TextColor3 = soft end
+			titleGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, WHITE),
+				ColorSequenceKeypoint.new(0.5, soft),
+				ColorSequenceKeypoint.new(1, WHITE),
+			})
+			task.wait(0.25)
+		end
+	end)
+
+	-- تفاعل: تكبير عند المرور + انضغاط عند الضغط
+	local sc = Instance.new("UIScale")
+	sc.Parent = ToggleBtn
+	local hover = false
+	ToggleBtn.MouseEnter:Connect(function()
+		hover = true
+		tw(sc, 0.18, {Scale = 1.07}, Enum.EasingStyle.Back)
+		for _, h in ipairs(halos) do tw(h.stroke, 0.2, {Thickness = h.thick * 1.5}) end
+	end)
+	ToggleBtn.MouseLeave:Connect(function()
+		hover = false
+		tw(sc, 0.18, {Scale = 1})
+		for _, h in ipairs(halos) do tw(h.stroke, 0.2, {Thickness = h.thick}) end
+	end)
+	ToggleBtn.MouseButton1Down:Connect(function() tw(sc, 0.08, {Scale = 0.92}) end)
+	ToggleBtn.MouseButton1Up:Connect(function()
+		tw(sc, 0.22, {Scale = hover and 1.07 or 1}, Enum.EasingStyle.Back)
+	end)
+
+	-- لما تضغط: نبضة حلقة بتتوسع + الواجهة تطلع بحركة (Pop)
+	ToggleBtn.MouseButton1Click:Connect(function()
+		pcall(function()
+			local burst = Instance.new("Frame")
+			burst.AnchorPoint = Vector2.new(0.5, 0.5)
+			burst.Position = UDim2.new(0.5, 0, 0.5, 0)
+			burst.Size = UDim2.new(1, 0, 1, 0)
+			burst.BackgroundTransparency = 1
+			corner(burst, 26)
+			local bs = stroke(burst, 3, CurrentThemeColor, 0)
+			burst.Parent = ToggleBtn
+			tw(burst, 0.55, {Size = UDim2.new(1.45, 0, 1.9, 0)})
+			tw(bs, 0.55, {Transparency = 1, Thickness = 0.5})
+			task.delay(0.6, function() pcall(function() burst:Destroy() end) end)
+		end)
+
+		pcall(function()
+			if not MainFrame.Visible then return end
+			if EggsMap.OpenTween and EggsMap.OpenTween.PlaybackState == Enum.PlaybackState.Playing then
+				EggsMap.OpenTween:Cancel()
+				if EggsMap.OpenTarget then MainFrame.Position = EggsMap.OpenTarget end
+			end
+			local target = MainFrame.Position
+			EggsMap.OpenTarget = target
+			MainFrame.Position = target + UDim2.new(0, 0, 0, 26)
+			EggsMap.OpenTween = tw(MainFrame, 0.38, {Position = target}, Enum.EasingStyle.Back)
+		end)
+	end)
+end)
+
 
 local UpdatesFrameStroke, HopFrameStroke, ThemeFrameStroke
 
@@ -875,7 +1544,7 @@ local function ApplyThemeColor(color)
 	if UpdatesFrameStroke then UpdatesFrameStroke.Color = color end
 	if HopFrameStroke then HopFrameStroke.Color = color end
 	if ThemeFrameStroke then ThemeFrameStroke.Color = color end
-	if TitleLabel then TitleLabel.TextColor3 = color end
+	-- (لون العنوان بييجي من التدرّج المتحرك)
 	if UpdatesTitle then UpdatesTitle.TextColor3 = color end
 	if ThemeTitleText then ThemeTitleText.TextColor3 = color end
 	
@@ -894,7 +1563,8 @@ end
 PCBtn.MouseButton1Click:Connect(function()
 	SelectorGui:Destroy()
 	EggsMap.IsMobile = false
-	BaseWidth, BaseHeight = 310, 970
+	if EggsMap.ApplyLayoutMode then pcall(EggsMap.ApplyLayoutMode) end
+	BaseWidth, BaseHeight = 310, 410
 	MainFrame.Size = UDim2.new(0, BaseWidth, 0, BaseHeight)
 	MainFrame.Visible = true
 	ToggleBtn.Visible = true
@@ -904,7 +1574,8 @@ end)
 MobileBtn.MouseButton1Click:Connect(function()
 	SelectorGui:Destroy()
 	EggsMap.IsMobile = true
-	BaseWidth, BaseHeight = 265, 870
+	if EggsMap.ApplyLayoutMode then pcall(EggsMap.ApplyLayoutMode) end
+	BaseWidth, BaseHeight = 265, 410
 	MainFrame.Size = UDim2.new(0, BaseWidth, 0, BaseHeight)
 	MainFrame.Visible = true
 	ToggleBtn.Visible = true
@@ -1676,13 +2347,356 @@ function EggsMap.DestroyTeamGuis()
 	end
 end
 
-local function CleanScript()
-	local wasFPSBoost = FPSBoostEnabled
-	pcall(EggsMap.Stop) -- يقفل ماب سرقت البيض كمان (الواجهة + السكربت)
-	EggsMap.UnblockLines()
+-- ============================================================
+-- 🛑 إيقاف سكربت "فريق" بالكامل (عند غلق زر فريق أو الضغط على X)
+--    المشكلة القديمة: سكربت الفريق كان يفضل شغّال بعد الإغلاق
+--    (الخطوط الصفراء والأسماء). هنا نتتبّع كل شي يسويه ونوقفه ونمسحه.
+-- ============================================================
+EggsMap.TeamRT = nil
+EggsMap.TeamClasses = {
+	Beam = true, Highlight = true, BillboardGui = true, SelectionBox = true,
+	BoxHandleAdornment = true, SphereHandleAdornment = true, LineHandleAdornment = true,
+	CylinderHandleAdornment = true, ConeHandleAdornment = true,
+}
+-- عناصر سكربت ادم نفسه (ما نمسحها لما نقفل الفريق بس)
+EggsMap.OwnNames = { Player_ESP = true, MM2_Role_Highlight = true, Adam_GunESP = true, Adam_GunTag = true }
+EggsMap.PartProps = {"Size", "Transparency", "CanCollide", "Material", "Color"}
+
+function EggsMap.SrcOf(f)
+	local ok, s = pcall(function() return debug.info(f, "s") end)
+	if ok and type(s) == "string" and s ~= "" then return s end
+	local ok2, info = pcall(function() return debug.getinfo(f, "S") end)
+	if ok2 and type(info) == "table" then
+		local s2 = info.source or info.short_src
+		if type(s2) == "string" and s2 ~= "" then return s2 end
+	end
+	return nil
+end
+
+-- هل العنصر ده من عناصر الكشف (خط / اسم / إطار) اللي سكربت الفريق يرسمها؟
+function EggsMap.IsTeamEsp(d)
+	local cls = d.ClassName
+	if cls == "Beam" then
+		if EggsMap.IsEspLine(d) then return true end
+		local ok, res = pcall(function()
+			local a0, a1 = d.Attachment0, d.Attachment1
+			return (a0 ~= nil and EggsMap.CharOf(a0) ~= nil) or (a1 ~= nil and EggsMap.CharOf(a1) ~= nil)
+		end)
+		return ok and res == true
+	elseif cls == "LineHandleAdornment" then
+		return EggsMap.IsEspLine(d)
+	end
+	local top = EggsMap.InTopContainer(d)
+	if cls == "BillboardGui" and not top and not d.AlwaysOnTop then return false end
+	if top then return true end
+	if EggsMap.CharOf(d) then return true end
+	local ok, ad = pcall(function() return d.Adornee end)
+	if ok and typeof(ad) == "Instance" and (Players:GetPlayerFromCharacter(ad) or EggsMap.CharOf(ad)) then
+		return true
+	end
+	return false
+end
+
+local function snapPart(rt, part)
+	if not part or rt.parts[part] or not part:IsA("BasePart") then return end
+	local rec = {}
+	for _, p in ipairs(EggsMap.PartProps) do rec[p] = part[p] end
+	rt.parts[part] = rec
+end
+
+-- يبدأ جلسة جديدة لسكربت الفريق: يسجّل أحجام المربعات الأصلية ويراقب أي عنصر يُنشأ
+function EggsMap.TeamBegin()
+	if EggsMap.TeamRT then EggsMap.TeamKill(EggsMap.TeamRT) end
+	local rt = {
+		dead = false, killed = false,
+		threads = setmetatable({}, {__mode = "k"}),
+		drawings = setmetatable({}, {__mode = "k"}),
+		insts = setmetatable({}, {__mode = "k"}),
+		parts = setmetatable({}, {__mode = "k"}),
+		conns = {},
+	}
+	EggsMap.TeamRT = rt
+
+	local roots = {Workspace, CoreGui, LocalPlayer:FindFirstChild("PlayerGui")}
+	pcall(function()
+		if typeof(gethui) == "function" then table.insert(roots, gethui()) end
+	end)
+	for _, root in ipairs(roots) do
+		pcall(function()
+			table.insert(rt.conns, root.DescendantAdded:Connect(function(d)
+				if EggsMap.TeamClasses[d.ClassName] and not EggsMap.OwnNames[d.Name] then
+					rt.insts[d] = true
+				end
+			end))
+		end)
+	end
+
+	local function hookPlayer(p)
+		pcall(function()
+			local c = p.Character
+			if c then
+				snapPart(rt, c:FindFirstChild("HumanoidRootPart"))
+				snapPart(rt, c:FindFirstChild("Head"))
+			end
+			table.insert(rt.conns, p.CharacterAdded:Connect(function(ch)
+				task.spawn(function()
+					local hrp = ch:WaitForChild("HumanoidRootPart", 5)
+					local head = ch:WaitForChild("Head", 5)
+					if rt.dead then return end
+					pcall(snapPart, rt, hrp)
+					pcall(snapPart, rt, head)
+				end)
+			end))
+		end)
+	end
+	for _, p in ipairs(Players:GetPlayers()) do hookPlayer(p) end
+	pcall(function() table.insert(rt.conns, Players.PlayerAdded:Connect(hookPlayer)) end)
+	return rt
+end
+
+-- بيئة معزولة لسكربت الفريق: بتتابع الخيوط و Drawing وبتوقف أي حلقة انتظار بعد الإيقاف
+function EggsMap.TeamEnv(rt)
+	if typeof(setfenv) ~= "function" or typeof(getfenv) ~= "function" then return nil end
+	local okBase, base = pcall(function() return getfenv() end)
+	if not okBase or type(base) ~= "table" then return nil end
+
+	local realTask = task
+	local fakeTask = setmetatable({}, {__index = realTask})
+	local function reg(th)
+		if th ~= nil then rt.threads[th] = true end
+		return th
+	end
+	fakeTask.spawn = function(f, ...)
+		if rt.dead then return nil end
+		return reg(realTask.spawn(f, ...))
+	end
+	fakeTask.defer = function(f, ...)
+		if rt.dead then return nil end
+		return reg(realTask.defer(f, ...))
+	end
+	fakeTask.delay = function(t, f, ...)
+		if rt.dead then return nil end
+		return reg(realTask.delay(t, f, ...))
+	end
+	fakeTask.wait = function(...)
+		if rt.dead then return coroutine.yield() end -- بعد الإيقاف: أي حلقة تنتظر تتجمّد للأبد
+		return realTask.wait(...)
+	end
+
+	local env = {
+		task = fakeTask,
+		wait = fakeTask.wait,
+		spawn = function(f, ...) return fakeTask.defer(f, ...) end,
+		delay = function(t, f, ...) return fakeTask.delay(t, f, ...) end,
+	}
+
+	local okD, realDrawing = pcall(function() return base.Drawing end)
+	if okD and type(realDrawing) == "table" and type(realDrawing.new) == "function" then
+		env.Drawing = setmetatable({
+			new = function(...)
+				local o = realDrawing.new(...)
+				if o ~= nil then
+					if rt.dead then
+						pcall(function() o:Remove() end)
+					else
+						rt.drawings[o] = true
+					end
+				end
+				return o
+			end,
+		}, {__index = realDrawing})
+	end
+
+	return setmetatable(env, {
+		__index = base,
+		__newindex = function(_, k, v) base[k] = v end,
+	})
+end
+
+-- يشغّل سكربت الفريق (ويجرّب بدون عزل لو فشل الوضع المعزول)
+function EggsMap.TeamExecute(rt)
+	local function load()
+		local fn, err
+		local okc = pcall(function() fn, err = loadstring(EggsMap.TeamSource, "=AdamTeamChunk") end)
+		if not (okc and fn) then fn, err = loadstring(EggsMap.TeamSource) end
+		if not fn then error(err) end
+		return fn
+	end
+
+	local fn = load()
+	rt.src = EggsMap.SrcOf(fn)
+	local sandboxed = false
+	local env = EggsMap.TeamEnv(rt)
+	if env then sandboxed = pcall(setfenv, fn, env) end
+
+	local ok, result = pcall(fn)
+	if ok or not sandboxed or rt.killed then return ok, result, rt end
+
+	-- فشل في الوضع المعزول: ننظّف ونشغّله عادي عشان الميزة ما تتأثر
+	EggsMap.TeamKill(rt)
+	local rt2 = EggsMap.TeamBegin()
+	rt2.thread = coroutine.running()
+	local fn2 = load()
+	rt2.src = EggsMap.SrcOf(fn2)
+	local ok2, result2 = pcall(fn2)
+	return ok2, result2, rt2
+end
+
+-- يفصل اتصالات (RenderStepped وغيرها) اللي أنشأها سكربت الفريق بالذات (لو الـ executor يدعم getconnections)
+function EggsMap.KillTeamConnections(rt)
+	if typeof(getconnections) ~= "function" then return end
+	local src = rt.src
+	if type(src) ~= "string" or #src < 8 then return end
+	if src == EggsMap.SrcOf(EggsMap.TeamKill) or src == EggsMap.SrcOf(EggsMap.Sweep) then return end -- نفس مصدر سكربت ادم: نتجاهل
+
+	local sigs = {}
+	local function add(getter)
+		local ok, s = pcall(getter)
+		if ok and s then table.insert(sigs, s) end
+	end
+	local RS = game:GetService("RunService")
+	add(function() return RS.RenderStepped end)
+	add(function() return RS.Heartbeat end)
+	add(function() return RS.Stepped end)
+	add(function() return RS.PreRender end)
+	add(function() return RS.PreSimulation end)
+	add(function() return RS.PostSimulation end)
+	add(function() return UserInputService.InputBegan end)
+	add(function() return UserInputService.InputEnded end)
+	add(function() return UserInputService.InputChanged end)
+	add(function() return Players.PlayerAdded end)
+	add(function() return Players.PlayerRemoving end)
+	add(function() return Workspace.DescendantAdded end)
+	add(function() return Workspace.ChildAdded end)
+	add(function() return LocalPlayer.CharacterAdded end)
+	for _, p in ipairs(Players:GetPlayers()) do
+		add(function() return p.CharacterAdded end)
+		add(function() return p.CharacterRemoving end)
+	end
+
+	for _, sig in ipairs(sigs) do
+		local ok, conns = pcall(getconnections, sig)
+		if ok and type(conns) == "table" then
+			for _, c in ipairs(conns) do
+				pcall(function()
+					local f = c.Function
+					if f and EggsMap.SrcOf(f) == src then
+						local ok2 = pcall(function() c:Disconnect() end)
+						if not ok2 then pcall(function() c:Disable() end) end
+					end
+				end)
+			end
+		end
+	end
+end
+
+function EggsMap.TeamSweep(rt)
+	local list = {}
+	for d in pairs(EggsMap.HiddenLines) do table.insert(list, {d, true}) end
+	for d in pairs(rt.insts) do table.insert(list, {d, false}) end
+	for _, item in ipairs(list) do
+		local d, hidden = item[1], item[2]
+		pcall(function()
+			if d.Parent ~= nil and (hidden or EggsMap.IsTeamEsp(d)) then d:Destroy() end
+		end)
+	end
+	EggsMap.HiddenLines = setmetatable({}, {__mode = "k"})
+end
+
+-- يرجّع أحجام المربعات (الهيتبوكس) اللي سكربت الفريق كبّرها
+function EggsMap.TeamRestoreParts(rt)
+	for part, rec in pairs(rt.parts) do
+		if part.Parent then
+			pcall(function()
+				local size = rec.Size
+				if part.Name == "HumanoidRootPart" and size.X > 2.6 then size = Vector3.new(2, 2, 1) end
+				for _, p in ipairs(EggsMap.PartProps) do
+					local want = (p == "Size") and size or rec[p]
+					if part[p] ~= want then part[p] = want end
+				end
+			end)
+		end
+	end
+end
+
+-- الإيقاف الكامل: خيوط + اتصالات + Drawing + عناصر الكشف + المربعات
+function EggsMap.TeamKill(rt)
+	rt = rt or EggsMap.TeamRT
+	if not rt or rt.killed then return end
+	rt.killed = true
+	rt.dead = true
+	if EggsMap.TeamRT == rt then EggsMap.TeamRT = nil end
+
+	local me = coroutine.running()
+	if rt.thread and rt.thread ~= me then pcall(task.cancel, rt.thread) end
+	for th in pairs(rt.threads) do
+		if th ~= me then pcall(task.cancel, th) end
+	end
+
+	pcall(EggsMap.KillTeamConnections, rt)
+
+	for o in pairs(rt.drawings) do
+		local ok = pcall(function() o:Remove() end)
+		if not ok then pcall(function() o:Destroy() end) end
+	end
+	rt.drawings = setmetatable({}, {__mode = "k"})
+
+	pcall(EggsMap.DestroyTeamGuis)
+	pcall(EggsMap.TeamSweep, rt)
+	pcall(EggsMap.TeamRestoreParts, rt)
+
+	-- حارس بعد الإيقاف: لو في شي متبقي ويطلع من جديد نمسحه (لمدة ~4 ثواني)
+	task.spawn(function()
+		for _, w in ipairs({0.15, 0.35, 0.5, 1, 2}) do
+			task.wait(w)
+			pcall(EggsMap.KillTeamConnections, rt)
+			pcall(EggsMap.TeamSweep, rt)
+			pcall(EggsMap.TeamRestoreParts, rt)
+		end
+		for _, c in ipairs(rt.conns) do pcall(function() c:Disconnect() end) end
+		rt.conns = {}
+		if EggsMap.TeamRT == nil then EggsMap.UnblockLines() end
+	end)
+end
+
+-- غلق زر فريق / زر X
+function EggsMap.TeamStop()
+	local rt = EggsMap.TeamRT
+	if rt then
+		EggsMap.TeamKill(rt)
+	else
+		EggsMap.UnblockLines()
+	end
 	EggsMap.StopEnforce()
-	if MvsActiveState then pcall(EggsMap.DestroyTeamGuis) end
 	for g in pairs(EggsMap.TeamGuis) do pcall(function() g:Destroy() end) end
+	EggsMap.TeamGuis = setmetatable({}, {__mode = "k"})
+	if MvsLoadedInstance then
+		pcall(function()
+			if typeof(MvsLoadedInstance) == "Instance" then
+				MvsLoadedInstance:Destroy()
+			elseif type(MvsLoadedInstance) == "table" and MvsLoadedInstance.Destroy then
+				MvsLoadedInstance:Destroy()
+			end
+		end)
+		MvsLoadedInstance = nil
+	end
+end
+
+local function CleanScript()
+	pcall(EggsMap.Stop) -- يقفل ماب سرقت البيض كمان (الواجهة + السكربت)
+	pcall(EggsMap.TeamStop) -- يوقف سكربت الفريق نهائياً ويمسح خطوطه وأسماءه ويرجّع المربعات
+	-- المقدمة (لو اتقفل السكربت أثناء تشغيلها)
+	pcall(function() EggsMap.StopIntroMusic(0.1) end)
+	for _, container in ipairs(EggsMapContainers()) do
+		pcall(function()
+			local ig = container and container:FindFirstChild("Legendary_Intro")
+			if ig then ig:Destroy() end
+		end)
+	end
+	pcall(function()
+		local bl = Lighting:FindFirstChild("AdamIntroBlur")
+		if bl then bl:Destroy() end
+	end)
 	SpeedEnabled = false
 	NoclipEnabled = false
 	FlyEnabled = false
@@ -1692,17 +2706,8 @@ local function CleanScript()
 	MM2ESPEnabled = false
 	MultiJumpEnabled = false
 	AutoHopEnabled = false
-	FPSBoostEnabled = false
 	MvsActiveState = false
-	
-	if wasFPSBoost and EggsMap.FPSRestore then
-		pcall(EggsMap.FPSRestore)
-	else
-		pcall(function()
-			Lighting.GlobalShadows = true
-			settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
-		end)
-	end
+
 	if EggsMap.RestoreNoclip then pcall(EggsMap.RestoreNoclip) end
 
 	for _, hl in pairs(HighlightsTable) do
@@ -1760,10 +2765,9 @@ task.spawn(function()
 end)
 
 local UIUpdaters = {}
-local updateSpeedUI, updateFlyUI, updateMvsUI, updateFPSBoostUI
+local updateSpeedUI, updateFlyUI, updateMvsUI
 
-LangBtnRef.MouseButton1Click:Connect(function()
-	CurrentLang = (CurrentLang == "AR") and "EN" or "AR"
+EggsMap.ApplyLang = function()
 	local L = Translations[CurrentLang]
 	
 	LangBtnRef.Text = L.LangBtn
@@ -1794,6 +2798,11 @@ LangBtnRef.MouseButton1Click:Connect(function()
 	for _, updater in ipairs(UIUpdaters) do
 		pcall(updater)
 	end
+end
+
+LangBtnRef.MouseButton1Click:Connect(function()
+	CurrentLang = (CurrentLang == "AR") and "EN" or "AR"
+	EggsMap.ApplyLang()
 end)
 
 local function createSimpleToggle(posY, textKeyAR, textKeyEN, onClick)
@@ -2338,18 +3347,21 @@ MVSButtonRef.MouseButton1Click:Connect(function()
 		for g in pairs(EggsMap.TeamGuis) do EggsMap.MvsBefore[g] = nil end
 		EggsMap.BlockLines()
 		EggsMap.StartEnforce()
+		local rt = EggsMap.TeamBegin()
 
 		-- تشغيل سكربت الفريق (المدمج في آخر الملف) في خيط منفصل عشان الواجهة ما تعلّق
 		task.spawn(function()
-			local ok, result = pcall(function()
-				local fn, err = loadstring(EggsMap.TeamSource)
-				if not fn then error(err) end
-				return fn()
-			end)
-			if not ok then
+			rt.thread = coroutine.running()
+			local ok, result, rtUsed = EggsMap.TeamExecute(rt)
+			rt = rtUsed or rt
+			if rt.killed then
+				-- اتقفل أثناء التحميل
+				pcall(function()
+					if typeof(result) == "Instance" then result:Destroy() end
+				end)
+			elseif not ok then
 				MvsActiveState = false
-				EggsMap.UnblockLines()
-				EggsMap.StopEnforce()
+				EggsMap.TeamStop()
 				updateMvsUI()
 				pcall(function()
 					StarterGui:SetCore("SendNotification", {
@@ -2358,140 +3370,25 @@ MVSButtonRef.MouseButton1Click:Connect(function()
 						Duration = 4
 					})
 				end)
-			elseif MvsActiveState then
+			else
 				MvsLoadedInstance = result
 				task.spawn(function()
 					pcall(EggsMap.Sweep)
 					task.wait(0.3)
 					pcall(EggsMap.Sweep)
 				end)
-			else
-				-- اتقفل أثناء التحميل
-				pcall(function()
-					if typeof(result) == "Instance" then result:Destroy() end
-				end)
 			end
 		end)
 	else
-		EggsMap.UnblockLines()
-		EggsMap.StopEnforce()
-		for g in pairs(EggsMap.TeamGuis) do pcall(function() g:Destroy() end) end
-		EggsMap.TeamGuis = setmetatable({}, {__mode = "k"})
-
-		if MvsLoadedInstance then
-			pcall(function()
-				if typeof(MvsLoadedInstance) == "Instance" then
-					MvsLoadedInstance:Destroy()
-				elseif type(MvsLoadedInstance) == "table" and MvsLoadedInstance.Destroy then
-					MvsLoadedInstance:Destroy()
-				end
-			end)
-			MvsLoadedInstance = nil
-		end
-
-		-- حذف أي واجهة تبع الفريق ظهرت بعد التفعيل (بدون ما نلمس واجهات اللعبة)
-		pcall(EggsMap.DestroyTeamGuis)
+		-- غلق: يوقف السكربت بالكامل ويمسح كل أثره (خطوط + أسماء + واجهة + مربعات)
+		EggsMap.TeamStop()
 	end
 end)
 
--- 10. FPS Boost / Anti-Lag Button (Y: 424)
-FPSBoostBtnRef = Instance.new("TextButton")
-FPSBoostBtnRef.Size = UDim2.new(0.9, 0, 0, 32)
-FPSBoostBtnRef.Position = UDim2.new(0.05, 0, 0, 424)
-FPSBoostBtnRef.BackgroundColor3 = Color3.fromRGB(180, 45, 45)
-FPSBoostBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
-FPSBoostBtnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
-FPSBoostBtnRef.TextSize = 10
-FPSBoostBtnRef.Font = Enum.Font.GothamSemibold
-FPSBoostBtnRef.Parent = MainFrame
-
-local FPSCorner = Instance.new("UICorner")
-FPSCorner.CornerRadius = UDim.new(0, 6)
-FPSCorner.Parent = FPSBoostBtnRef
-
-updateFPSBoostUI = function()
-	local lang = Translations[CurrentLang]
-	local titleName = (CurrentLang == "AR") and Translations.AR.FPSBoostText or Translations.EN.FPSBoostText
-	local status = FPSBoostEnabled and lang.ON or lang.OFF
-	FPSBoostBtnRef.Text = titleName .. ": " .. status
-	FPSBoostBtnRef.BackgroundColor3 = FPSBoostEnabled and Color3.fromRGB(0, 180, 110) or Color3.fromRGB(180, 45, 45)
-	FPSBoostBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
-end
-table.insert(UIUpdaters, updateFPSBoostUI)
-
-local FPSOriginal = setmetatable({}, {__mode = "k"})
-local FPSLightingOrig = nil
-EggsMap.FPSRestore = function()
-	pcall(function()
-		if FPSLightingOrig then
-			Lighting.GlobalShadows = FPSLightingOrig.GlobalShadows
-			Lighting.FogEnd = FPSLightingOrig.FogEnd
-			if Terrain and FPSLightingOrig.Water then
-				Terrain.WaterWaveSize = FPSLightingOrig.Water[1]
-				Terrain.WaterWaveSpeed = FPSLightingOrig.Water[2]
-				Terrain.WaterReflectance = FPSLightingOrig.Water[3]
-				Terrain.WaterTransparency = FPSLightingOrig.Water[4]
-			end
-		else
-			Lighting.GlobalShadows = true
-		end
-		settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
-		for part, o in pairs(FPSOriginal) do
-			if part and part.Parent then
-				part.Material = o[1]
-				part.Reflectance = o[2]
-			end
-		end
-		FPSOriginal = setmetatable({}, {__mode = "k"})
-		for _, obj in ipairs(Workspace:GetDescendants()) do
-			if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-				obj.Enabled = true
-			end
-		end
-	end)
-end
-
-FPSBoostBtnRef.MouseButton1Click:Connect(function()
-	FPSBoostEnabled = not FPSBoostEnabled
-	updateFPSBoostUI()
-	
-	pcall(function()
-		if FPSBoostEnabled then
-			if not FPSLightingOrig then
-				FPSLightingOrig = {GlobalShadows = Lighting.GlobalShadows, FogEnd = Lighting.FogEnd}
-				if Terrain then
-					FPSLightingOrig.Water = {Terrain.WaterWaveSize, Terrain.WaterWaveSpeed, Terrain.WaterReflectance, Terrain.WaterTransparency}
-				end
-			end
-			Lighting.GlobalShadows = false
-			Lighting.FogEnd = 999999
-			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-			if Terrain then
-				Terrain.WaterWaveSize = 0
-				Terrain.WaterWaveSpeed = 0
-				Terrain.WaterReflectance = 0
-				Terrain.WaterTransparency = 0
-			end
-			for _, obj in ipairs(Workspace:GetDescendants()) do
-				if obj:IsA("BasePart") then
-					if not FPSOriginal[obj] then FPSOriginal[obj] = {obj.Material, obj.Reflectance} end
-					obj.Material = Enum.Material.SmoothPlastic
-					obj.Reflectance = 0
-				elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-					obj.Enabled = false
-				end
-			end
-		else
-			EggsMap.FPSRestore()
-		end
-	end)
-end)
-updateFPSBoostUI()
-
--- 11. Spacer Label (Y: 464)
+-- 11. Spacer Label (Y: 424)
 local HitboxSpacerLabel = Instance.new("TextLabel")
 HitboxSpacerLabel.Size = UDim2.new(0.9, 0, 0, 32)
-HitboxSpacerLabel.Position = UDim2.new(0.05, 0, 0, 464)
+HitboxSpacerLabel.Position = UDim2.new(0.05, 0, 0, 424)
 HitboxSpacerLabel.BackgroundTransparency = 1
 HitboxSpacerLabel.Text = (CurrentLang == "AR") and "⚡ سكربتات وتحكم متقدم ⚡" or "⚡ Advanced Controls & Tools ⚡"
 HitboxSpacerLabel.TextColor3 = Color3.fromRGB(150, 160, 180)
@@ -2521,10 +3418,10 @@ local function TeleportToSavedWaypoint()
 	end
 end
 
--- 12. Save Position & Teleport to Saved Position Buttons (Y: 504)
+-- 12. Save Position & Teleport to Saved Position Buttons (Y: 464)
 SavePosBtnRef = Instance.new("TextButton")
 SavePosBtnRef.Size = UDim2.new(0.43, 0, 0, 32)
-SavePosBtnRef.Position = UDim2.new(0.05, 0, 0, 504)
+SavePosBtnRef.Position = UDim2.new(0.05, 0, 0, 464)
 SavePosBtnRef.BackgroundColor3 = Color3.fromRGB(200, 140, 0)
 SavePosBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
 SavePosBtnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2539,7 +3436,7 @@ SavePosCorner.Parent = SavePosBtnRef
 
 LoadPosBtnRef = Instance.new("TextButton")
 LoadPosBtnRef.Size = UDim2.new(0.43, 0, 0, 32)
-LoadPosBtnRef.Position = UDim2.new(0.52, 0, 0, 504)
+LoadPosBtnRef.Position = UDim2.new(0.52, 0, 0, 464)
 LoadPosBtnRef.BackgroundColor3 = Color3.fromRGB(0, 160, 110)
 LoadPosBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
 LoadPosBtnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2568,10 +3465,10 @@ end)
 
 LoadPosBtnRef.MouseButton1Click:Connect(TeleportToSavedWaypoint)
 
--- 13. Teleport to Player Section (Y: 544)
+-- 13. Teleport to Player Section (Y: 504)
 TeleportInputRef = Instance.new("TextBox")
 TeleportInputRef.Size = UDim2.new(0.58, 0, 0, 32)
-TeleportInputRef.Position = UDim2.new(0.05, 0, 0, 544)
+TeleportInputRef.Position = UDim2.new(0.05, 0, 0, 504)
 TeleportInputRef.BackgroundTransparency = 0.4
 TeleportInputRef.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
 TeleportInputRef.Text = ""
@@ -2587,7 +3484,7 @@ TeleportInputCorner.Parent = TeleportInputRef
 
 TeleportBtnRef = Instance.new("TextButton")
 TeleportBtnRef.Size = UDim2.new(0.29, 0, 0, 32)
-TeleportBtnRef.Position = UDim2.new(0.66, 0, 0, 544)
+TeleportBtnRef.Position = UDim2.new(0.66, 0, 0, 504)
 TeleportBtnRef.BackgroundColor3 = Color3.fromRGB(0, 160, 220)
 TeleportBtnRef.BackgroundTransparency = 0.3
 TeleportBtnRef.Text = Translations[CurrentLang].TeleportBtn
@@ -2618,10 +3515,10 @@ TeleportBtnRef.MouseButton1Click:Connect(function()
 	end
 end)
 
--- 14. Server Hop System Button (Y: 584)
+-- 14. Server Hop System Button (Y: 544)
 ServerHopPanelBtnRef = Instance.new("TextButton")
 ServerHopPanelBtnRef.Size = UDim2.new(0.9, 0, 0, 32)
-ServerHopPanelBtnRef.Position = UDim2.new(0.05, 0, 0, 584)
+ServerHopPanelBtnRef.Position = UDim2.new(0.05, 0, 0, 544)
 ServerHopPanelBtnRef.BackgroundColor3 = Color3.fromRGB(80, 50, 180)
 ServerHopPanelBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
 ServerHopPanelBtnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2788,10 +3685,10 @@ task.spawn(function()
 	end
 end)
 
--- 15. Theme Color Switcher Button (Y: 624)
+-- 15. Theme Color Switcher Button (Y: 584)
 ThemePanelBtnRef = Instance.new("TextButton")
 ThemePanelBtnRef.Size = UDim2.new(0.9, 0, 0, 32)
-ThemePanelBtnRef.Position = UDim2.new(0.05, 0, 0, 624)
+ThemePanelBtnRef.Position = UDim2.new(0.05, 0, 0, 584)
 ThemePanelBtnRef.BackgroundColor3 = Color3.fromRGB(140, 60, 200)
 ThemePanelBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
 ThemePanelBtnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2919,10 +3816,10 @@ ThemeCloseBtn.MouseButton1Click:Connect(function()
 	ThemeFrame.Visible = false
 end)
 
--- 16. Updates Panel Button (Y: 664)
+-- 16. Updates Panel Button (Y: 624)
 UpdatesPanelBtnRef = Instance.new("TextButton")
 UpdatesPanelBtnRef.Size = UDim2.new(0.9, 0, 0, 32)
-UpdatesPanelBtnRef.Position = UDim2.new(0.05, 0, 0, 664)
+UpdatesPanelBtnRef.Position = UDim2.new(0.05, 0, 0, 624)
 UpdatesPanelBtnRef.BackgroundColor3 = Color3.fromRGB(0, 150, 180)
 UpdatesPanelBtnRef.BackgroundTransparency = EggsMap.BtnAlpha
 UpdatesPanelBtnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -3010,11 +3907,11 @@ UpdatesCloseBtn.MouseButton1Click:Connect(function()
 	UpdatesFrame.Visible = false
 end)
 
--- 16.5 زر ماب سرقت البيض (Y: 704)
+-- 16.5 زر ماب سرقت البيض (Y: 664)
 do
 	local EggsMapBtn = Instance.new("TextButton")
 	EggsMapBtn.Size = UDim2.new(0.9, 0, 0, 32)
-	EggsMapBtn.Position = UDim2.new(0.05, 0, 0, 704)
+	EggsMapBtn.Position = UDim2.new(0.05, 0, 0, 664)
 	EggsMapBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 45)
 	EggsMapBtn.BackgroundTransparency = EggsMap.BtnAlpha
 	EggsMapBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -3076,7 +3973,7 @@ do
 	end)
 end
 
--- 16.6 زر كشف سلاح الشريف في MM2 (Y: 744) - لو الشريف مات بيظهر مكان السلاح بنفسجي عبر الجدران
+-- 16.6 زر كشف سلاح الشريف في MM2 (Y: 704) - لو الشريف مات بيظهر مكان السلاح بنفسجي عبر الجدران
 do
 	local GunEnabled = false
 	local GunRun = 0
@@ -3157,7 +4054,7 @@ do
 
 	table.insert(Connections, {Disconnect = stopGun})
 
-	createSimpleToggle(744, "كشف سلاح الشريف (MM2)", "MM2 Gun Finder", function(enabled)
+	createSimpleToggle(704, "كشف سلاح الشريف (MM2)", "MM2 Gun Finder", function(enabled)
 		stopGun()
 		if not enabled then return end
 		GunEnabled = true
@@ -3195,10 +4092,201 @@ do
 	end)
 end
 
--- 17. Region / Country Label (Y: 784)
+-- 19. عرض FPS / Ping (Y: 744) + حفظ الإعدادات (Y: 784)
+EggsMap.ShowStats = true
+EggsMap.SettingsFile = "AdamScript_Settings.json"
+
+do
+	-- ===== لوحة FPS / Ping (تتحرك بالسحب وتظهر حتى لو الواجهة الرئيسية مخفية) =====
+	local StatsFrame = Instance.new("Frame")
+	StatsFrame.Name = "Adam_StatsFrame"
+	StatsFrame.Size = UDim2.new(0, 150, 0, 26)
+	StatsFrame.Position = UDim2.new(0.02, 0, 0.2, 62)
+	StatsFrame.BackgroundColor3 = Color3.fromRGB(15, 20, 30)
+	StatsFrame.BackgroundTransparency = 0.15
+	StatsFrame.BorderSizePixel = 0
+	StatsFrame.Active = true
+	StatsFrame.Draggable = true
+	StatsFrame.Visible = false
+	StatsFrame.Parent = ScreenGui
+
+	local StatsCorner = Instance.new("UICorner")
+	StatsCorner.CornerRadius = UDim.new(0, 13)
+	StatsCorner.Parent = StatsFrame
+
+	local StatsStroke = Instance.new("UIStroke")
+	StatsStroke.Thickness = 1.5
+	StatsStroke.Color = CurrentThemeColor
+	StatsStroke.Parent = StatsFrame
+
+	local StatsScale = Instance.new("UIScale")
+	StatsScale.Parent = StatsFrame
+
+	local function newStatLabel(x)
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.new(0.5, 0, 1, 0)
+		l.Position = UDim2.new(x, 0, 0, 0)
+		l.BackgroundTransparency = 1
+		l.TextColor3 = Color3.fromRGB(255, 255, 255)
+		l.TextSize = 11
+		l.Font = Enum.Font.GothamBold
+		l.Text = "..."
+		l.Parent = StatsFrame
+		return l
+	end
+	local fpsLabel = newStatLabel(0)
+	local pingLabel = newStatLabel(0.5)
+
+	local GREEN, YELLOW, RED = Color3.fromRGB(0, 255, 140), Color3.fromRGB(255, 210, 60), Color3.fromRGB(255, 70, 70)
+	local frames, last = 0, os.clock()
+	table.insert(Connections, RunService.RenderStepped:Connect(function() frames = frames + 1 end))
+
+	task.spawn(function()
+		while ScreenGui and ScreenGui.Parent do
+			task.wait(0.5)
+			local now = os.clock()
+			local fps = math.floor(frames / math.max(now - last, 0.001) + 0.5)
+			frames, last = 0, now
+
+			local ping = nil
+			pcall(function()
+				ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5)
+			end)
+			if not ping then
+				pcall(function() ping = math.floor(LocalPlayer:GetNetworkPing() * 2000 + 0.5) end)
+			end
+
+			fpsLabel.Text = "FPS: " .. fps
+			fpsLabel.TextColor3 = (fps >= 50) and GREEN or ((fps >= 30) and YELLOW or RED)
+			pingLabel.Text = "PING: " .. (ping and (ping .. "ms") or "--")
+			pingLabel.TextColor3 = (not ping) and Color3.fromRGB(200, 200, 200) or ((ping <= 80) and GREEN or ((ping <= 150) and YELLOW or RED))
+
+			StatsStroke.Color = CurrentThemeColor
+			StatsScale.Scale = EggsMap.IsMobile and 0.8 or 1
+			StatsFrame.Visible = (EggsMap.ShowStats == true) and ToggleBtn.Visible
+		end
+	end)
+
+	-- ===== أزرار اللوحة =====
+	local function makePanelButton(posY)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(0.9, 0, 0, 32)
+		b.Position = UDim2.new(0.05, 0, 0, posY)
+		b.BackgroundColor3 = Color3.fromRGB(180, 45, 45)
+		b.BackgroundTransparency = EggsMap.BtnAlpha
+		b.TextColor3 = Color3.fromRGB(255, 255, 255)
+		b.TextSize = 10
+		b.Font = Enum.Font.GothamSemibold
+		b.Parent = MainFrame
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 6)
+		c.Parent = b
+		return b
+	end
+
+	-- زر عرض FPS / Ping
+	local StatsBtn = makePanelButton(744)
+	local function updateStatsBtn()
+		local lang = Translations[CurrentLang]
+		local title = (CurrentLang == "AR") and "عرض FPS و Ping" or "Show FPS & Ping"
+		StatsBtn.Text = title .. ": " .. (EggsMap.ShowStats and lang.ON or lang.OFF)
+		StatsBtn.BackgroundColor3 = EggsMap.ShowStats and Color3.fromRGB(0, 180, 110) or Color3.fromRGB(180, 45, 45)
+		StatsBtn.BackgroundTransparency = EggsMap.BtnAlpha
+	end
+	StatsBtn.MouseButton1Click:Connect(function()
+		EggsMap.ShowStats = not EggsMap.ShowStats
+		updateStatsBtn()
+	end)
+	table.insert(UIUpdaters, updateStatsBtn)
+	updateStatsBtn()
+
+	-- زر حفظ الإعدادات
+	local SaveBtn = makePanelButton(784)
+	local flashing = false
+	local function updateSaveBtn()
+		if flashing then return end
+		SaveBtn.Text = (CurrentLang == "AR") and "💾 حفظ الإعدادات" or "💾 Save Settings"
+		SaveBtn.BackgroundColor3 = Color3.fromRGB(30, 110, 190)
+		SaveBtn.BackgroundTransparency = EggsMap.BtnAlpha
+	end
+	table.insert(UIUpdaters, updateSaveBtn)
+	updateSaveBtn()
+
+	SaveBtn.MouseButton1Click:Connect(function()
+		local ok = EggsMap.SaveSettings()
+		flashing = true
+		if ok then
+			SaveBtn.Text = (CurrentLang == "AR") and "✅ تم حفظ الإعدادات" or "✅ Settings saved"
+			SaveBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 110)
+		else
+			SaveBtn.Text = (CurrentLang == "AR") and "⚠️ الـ executor ما يدعم الحفظ" or "⚠️ Executor can't save files"
+			SaveBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 45)
+		end
+		task.delay(1.6, function()
+			flashing = false
+			if SaveBtn.Parent then updateSaveBtn() end
+		end)
+	end)
+
+	-- ===== حفظ / تحميل الإعدادات (لغة + لون + سرعات + عتبة السيرفرات + عرض FPS) =====
+	function EggsMap.SaveSettings()
+		if typeof(writefile) ~= "function" then return false end
+		local c = CurrentThemeColor
+		local data = {
+			v = 1,
+			lang = CurrentLang,
+			theme = {math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)},
+			walk = WalkSpeedVal,
+			fly = FlySpeedVal,
+			hop = HopThreshold,
+			stats = EggsMap.ShowStats == true,
+		}
+		return (pcall(function()
+			writefile(EggsMap.SettingsFile, HttpService:JSONEncode(data))
+		end))
+	end
+
+	function EggsMap.LoadSettings()
+		if typeof(isfile) ~= "function" or typeof(readfile) ~= "function" then return end
+		local ok, data = pcall(function()
+			if not isfile(EggsMap.SettingsFile) then return nil end
+			return HttpService:JSONDecode(readfile(EggsMap.SettingsFile))
+		end)
+		if not ok or type(data) ~= "table" then return end
+
+		if type(data.walk) == "number" then
+			WalkSpeedVal = math.clamp(math.floor(data.walk), 1, 200)
+			SpeedInput.Text = tostring(WalkSpeedVal)
+		end
+		if type(data.fly) == "number" then
+			FlySpeedVal = math.clamp(math.floor(data.fly), 1, 100)
+			FlyInput.Text = tostring(FlySpeedVal)
+		end
+		if type(data.hop) == "number" then
+			HopThreshold = math.clamp(math.floor(data.hop), 1, 50)
+			ServerHopInput.Text = tostring(HopThreshold)
+		end
+		if type(data.stats) == "boolean" then EggsMap.ShowStats = data.stats end
+		if type(data.theme) == "table" and type(data.theme[1]) == "number" and type(data.theme[2]) == "number" and type(data.theme[3]) == "number" then
+			pcall(ApplyThemeColor, Color3.fromRGB(
+				math.clamp(math.floor(data.theme[1]), 0, 255),
+				math.clamp(math.floor(data.theme[2]), 0, 255),
+				math.clamp(math.floor(data.theme[3]), 0, 255)))
+		end
+		if (data.lang == "AR" or data.lang == "EN") and data.lang ~= CurrentLang then
+			CurrentLang = data.lang
+			EggsMap.ApplyLang() -- يحدّث كل النصوص + كل الأزرار
+		else
+			for _, updater in ipairs(UIUpdaters) do pcall(updater) end
+		end
+	end
+
+end
+
+-- 17. Region / Country Label (Y: 824)
 CountryLabelRef = Instance.new("TextLabel")
 CountryLabelRef.Size = UDim2.new(0.9, 0, 0, 28)
-CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 784)
+CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 824)
 CountryLabelRef.BackgroundTransparency = 1
 CountryLabelRef.Text = Translations[CurrentLang].CountryLoading
 CountryLabelRef.TextColor3 = Color3.fromRGB(0, 210, 255)
@@ -3223,10 +4311,10 @@ task.spawn(function()
 	end
 end)
 
--- 18. Footer Label (Y: 820)
+-- 18. Footer Label (Y: 860)
 FooterLabelRef = Instance.new("TextLabel")
 FooterLabelRef.Size = UDim2.new(0.9, 0, 0, 24)
-FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 820)
+FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 860)
 FooterLabelRef.BackgroundTransparency = EggsMap.BtnAlpha
 FooterLabelRef.Text = Translations[CurrentLang].Footer
 FooterLabelRef.TextColor3 = Color3.fromRGB(130, 140, 160)
@@ -3234,6 +4322,9 @@ FooterLabelRef.TextSize = 9
 FooterLabelRef.Font = Enum.Font.Gotham
 FooterLabelRef.TextXAlignment = Enum.TextXAlignment.Center
 FooterLabelRef.Parent = MainFrame
+
+-- تحميل الإعدادات المحفوظة تلقائياً (بعد ما كل عناصر الواجهة تكون اتبنت)
+pcall(EggsMap.LoadSettings)
 
 table.insert(Connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then return end
@@ -3253,21 +4344,71 @@ task.spawn(function()
 end)
 
 -- ========================================================
--- ✨ طبقة التجميل (Glass UI + أنيميشن + تمرير + تناسب مع الشاشة)
---    بتتطبق فوق الواجهة الأصلية من غير ما تغيّر منطق أي زر.
---    لو حصل فيها أي خطأ الواجهة بتفضل شغالة عادي (كلها داخل pcall).
+-- ✨ التصميم الأسطوري للواجهة الداخلية (نفس لغة تصميم الزر الخارجي ADAM)
+--    تدرّج كحلي + مذنّب بيلف على الحافة + هالة نابضة + إطار داخلي رفيع
+--    + لمعة + نجوم + تفاعل على كل زر + تمرير (Scroll) وتناسب مع حجم الشاشة.
+--    كلها داخل pcall: لو فشل أي تأثير الواجهة بتفضل شغالة عادي.
 -- ========================================================
 pcall(function()
 	local TweenService = game:GetService("TweenService")
 	local WHITE = Color3.fromRGB(255, 255, 255)
+	local NAVY_TOP = Color3.fromRGB(38, 44, 74)
+	local NAVY_BOTTOM = Color3.fromRGB(8, 10, 18)
 
 	local function tween(obj, t, props, style, dir)
 		local tw = TweenService:Create(obj, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
 		tw:Play()
 		return tw
 	end
+	local function loop(obj, t, props, style, dir, reverses)
+		local tw = TweenService:Create(obj, TweenInfo.new(t, style or Enum.EasingStyle.Linear, dir or Enum.EasingDirection.In, -1, reverses or false), props)
+		tw:Play()
+		return tw
+	end
+	local function corner(obj, r)
+		local c = obj:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, r)
+		c.Parent = obj
+		return c
+	end
+	local function strokeOf(obj, thick, color, transp)
+		local s = Instance.new("UIStroke")
+		s.Thickness = thick
+		s.Color = color
+		s.Transparency = transp or 0
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = obj
+		return s
+	end
+	local function shineGradient(parent)
+		local g = Instance.new("UIGradient")
+		g.Rotation = 25
+		g.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.42, 1),
+			NumberSequenceKeypoint.new(0.5, 0.55),
+			NumberSequenceKeypoint.new(0.58, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		g.Offset = Vector2.new(-1, 0)
+		g.Parent = parent
+		return g
+	end
 
-	-- ===== 1) تمرير (Scroll): الواجهة طولها 970 (كمبيوتر) / 870 (هاتف) وكانت بتطلع برّه الشاشات الصغيرة =====
+	-- ===== 1) تبويبات (Tabs) + تمرير: الواجهة بقت قصيرة وتناسب الهاتف والكمبيوتر =====
+	local TAB_ORDER = {
+		{64, 104, 144, 184, 224, 344},       -- 🏃 الحركة
+		{264, 304, 704, 744},                 -- 👁 الرؤية
+		{464, 504, 544},                      -- 🧭 التنقل
+		{424, 384, 664, 584, 624, 784},       -- 🚀 المزيد
+	}
+	local TAB_NAMES = {
+		AR = {"🏃 الحركة", "👁 الرؤية", "🧭 التنقل", "🚀 المزيد"},
+		EN = {"🏃 Move", "👁 Visual", "🧭 Travel", "🚀 More"},
+	}
+	local TABS_TOP, LIST_TOP, ROW_H = 60, 100, 40
+	local bottomH = 66
+
 	local skip = {}
 	skip[TitleFrame] = true
 	if ServerHopFrame then skip[ServerHopFrame] = true end
@@ -3278,47 +4419,112 @@ pcall(function()
 	scroll.Name = "AdamScroll"
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.Size = UDim2.new(1, 0, 1, -54)
-	scroll.Position = UDim2.new(0, 0, 0, 54)
+	scroll.Size = UDim2.new(1, 0, 1, -(LIST_TOP + bottomH))
+	scroll.Position = UDim2.new(0, 0, 0, LIST_TOP)
 	scroll.Active = true
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.ScrollBarThickness = 3
 	scroll.ScrollBarImageColor3 = CurrentThemeColor
 	scroll.ScrollBarImageTransparency = 0.2
 	scroll.ElasticBehavior = Enum.ElasticBehavior.Never
-	scroll.CanvasSize = UDim2.new(0, 0, 0, MainFrame.Size.Y.Offset - 54)
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 	scroll.ZIndex = 1
 	scroll.Parent = MainFrame
 
-	local moved = {}
+	local refreshTabs = function() end
+	local tabs, finalPos, origPos, origVisible, moved, footers, byY, listPos = {}, {}, {}, {}, {}, {}, {}, {}
+	local maxRows = 0
+
 	for _, ch in ipairs(MainFrame:GetChildren()) do
-		if ch:IsA("GuiObject") and ch ~= scroll and not skip[ch] then
-			table.insert(moved, ch)
+		if ch:IsA("GuiObject") and ch ~= scroll and not skip[ch] and ch.Position.Y.Scale == 0 then
+			local y = ch.Position.Y.Offset
+			if y >= 800 then
+				table.insert(footers, ch)
+			elseif y >= 60 then
+				byY[y] = byY[y] or {}
+				table.insert(byY[y], ch)
+			end
 		end
 	end
-	local origPos = {}
-	local moveOk = pcall(function()
-		for _, ch in ipairs(moved) do
-			local p = ch.Position
-			origPos[ch] = p
-			ch.Position = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset - 54)
-			ch.Parent = scroll
+
+	local layoutOk = pcall(function()
+		for t, ys in ipairs(TAB_ORDER) do
+			tabs[t] = {}
+			for _, y in ipairs(ys) do
+				if byY[y] then
+					table.insert(tabs[t], byY[y])
+					byY[y] = nil
+				end
+			end
 		end
+		-- أي صف جديد ما معروف مكانه بيروح تبويب "المزيد"
+		local extra = {}
+		for y in pairs(byY) do table.insert(extra, y) end
+		table.sort(extra)
+		for _, y in ipairs(extra) do table.insert(tabs[#TAB_ORDER], byY[y]) end
+
+		for _, lines in ipairs(tabs) do
+			if #lines > maxRows then maxRows = #lines end
+			for k, objs in ipairs(lines) do
+				local newY = 6 + (k - 1) * ROW_H
+				for _, o in ipairs(objs) do
+					local p = o.Position
+					origPos[o] = p
+					origVisible[o] = o.Visible
+					listPos[o] = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset - 54)
+					local np = UDim2.new(p.X.Scale, p.X.Offset, 0, newY)
+					finalPos[o] = np
+					o.Position = np
+					o.Parent = scroll
+					table.insert(moved, o)
+				end
+			end
+		end
+
+		-- التذييل (الموقع + الحقوق) ثابت تحت الواجهة
+		table.sort(footers, function(a, b) return a.Position.Y.Offset < b.Position.Y.Offset end)
+		local off = 8
+		for i = #footers, 1, -1 do
+			local f = footers[i]
+			local p = f.Position
+			origPos[f] = p
+			origVisible[f] = f.Visible
+			listPos[f] = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset - 54)
+			off = off + f.Size.Y.Offset
+			f.Position = UDim2.new(p.X.Scale, p.X.Offset, 1, -off)
+			finalPos[f] = f.Position
+			off = off + 2
+		end
+		bottomH = off + 6
 	end)
-	if not moveOk then
+
+	if not layoutOk or #moved == 0 then
 		-- لو حصل أي مشكلة نرجّع كل شي مكانه زي الأصل
-		for _, ch in ipairs(moved) do
+		for o, p in pairs(origPos) do
 			pcall(function()
-				ch.Parent = MainFrame
-				if origPos[ch] then ch.Position = origPos[ch] end
+				o.Parent = MainFrame
+				o.Position = p
 			end)
 		end
+		for o, v in pairs(origVisible) do pcall(function() o.Visible = v end) end
 		scroll:Destroy()
 		scroll = nil
 	end
 
-	local fullH = MainFrame.Size.Y.Offset
-	local lastSet = nil
+	local tabsContentH = maxRows * ROW_H + 8
+	local listContentH = 0
+	for o, lp in pairs(listPos) do
+		local bottom = lp.Y.Offset + o.Size.Y.Offset
+		if bottom > listContentH then listContentH = bottom end
+	end
+	listContentH = listContentH + 14
+	local contentH = tabsContentH
+	local fullH = LIST_TOP + tabsContentH + bottomH
+	if not scroll then fullH = MainFrame.Size.Y.Offset end
+	local layoutMode = nil
+	local tabBar = nil
+	local showTabFn = function() end
+
 	local fit = Instance.new("UIScale")
 	fit.Name = "AdamFit"
 	fit.Parent = MainFrame
@@ -3327,39 +4533,122 @@ pcall(function()
 	local function relayout()
 		local cam = Workspace.CurrentCamera
 		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-		local cur = MainFrame.Size.Y.Offset
-		if cur ~= lastSet then fullH = cur end -- حجم جديد اتحدد (اختيار كمبيوتر / هاتف)
-		baseScale = math.clamp((vp.Y - 40) / 700, 0.72, 1)
+		local w = math.max(MainFrame.Size.X.Offset, 1)
+		if layoutMode == "list" then
+			baseScale = math.clamp((vp.Y - 40) / 700, 0.72, 1)
+		else
+			baseScale = math.clamp(math.min(1, (vp.Y - 60) / fullH, (vp.X - 24) / (w + 20)), 0.6, 1)
+		end
 		fit.Scale = baseScale
 		if scroll then
-			scroll.CanvasSize = UDim2.new(0, 0, 0, fullH - 54)
-			local target = math.min(fullH, math.max(320, math.floor((vp.Y - 70) / baseScale)))
-			if target ~= cur then
-				lastSet = target
+			scroll.CanvasSize = UDim2.new(0, 0, 0, contentH)
+			local margin = (layoutMode == "list") and 70 or 60
+			local minH = (layoutMode == "list") and 320 or 300
+			local target = math.min(fullH, math.max(minH, math.floor((vp.Y - margin) / baseScale)))
+			if MainFrame.Size.Y.Offset ~= target then
 				MainFrame.Size = UDim2.new(MainFrame.Size.X.Scale, MainFrame.Size.X.Offset, 0, target)
-				return
 			end
 		end
-		lastSet = cur
 	end
+
+	-- الوضعين: "tabs" = الهاتف (تبويبات قصيرة) / "list" = الكمبيوتر (القائمة الكاملة زي الشكل السابق)
+	local function setMode(mode)
+		if not scroll or mode == layoutMode then return end
+		layoutMode = mode
+		if mode == "tabs" then
+			scroll.Position = UDim2.new(0, 0, 0, LIST_TOP)
+			scroll.Size = UDim2.new(1, 0, 1, -(LIST_TOP + bottomH))
+			for _, o in ipairs(moved) do
+				o.Position = finalPos[o]
+				o.Parent = scroll
+			end
+			for _, f in ipairs(footers) do
+				f.Position = finalPos[f]
+				f.Parent = MainFrame
+				f.Visible = origVisible[f]
+			end
+			contentH = tabsContentH
+			fullH = LIST_TOP + tabsContentH + bottomH
+			if tabBar then tabBar.Visible = true end
+			showTabFn(1, false)
+		else
+			if tabBar then tabBar.Visible = false end
+			scroll.Position = UDim2.new(0, 0, 0, 54)
+			scroll.Size = UDim2.new(1, 0, 1, -54)
+			for o, lp in pairs(listPos) do
+				o.Position = lp
+				o.Parent = scroll
+				o.Visible = origVisible[o]
+			end
+			contentH = listContentH
+			fullH = listContentH + 54
+		end
+		relayout()
+	end
+	EggsMap.ApplyLayoutMode = function()
+		setMode(EggsMap.IsMobile and "tabs" or "list")
+	end
+
 	relayout()
 	table.insert(Connections, MainFrame:GetPropertyChangedSignal("Size"):Connect(relayout))
 	if Workspace.CurrentCamera then
 		table.insert(Connections, Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(relayout))
 	end
 
-	-- ===== 2) الخلفية والإطار =====
+	-- ===== 2) الخلفية: نفس تدرّج وزوايا الزر الخارجي =====
 	MainFrame.BackgroundColor3 = WHITE
-	MainFrame.BackgroundTransparency = 0
+	MainFrame.BackgroundTransparency = 0.02
 	local glass = Instance.new("UIGradient")
 	glass.Name = "AdamGlass"
 	glass.Rotation = 90
-	glass.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 38, 62)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 12, 20)),
-	})
+	glass.Color = ColorSequence.new(NAVY_TOP, NAVY_BOTTOM)
 	glass.Parent = MainFrame
+	MainCorner.CornerRadius = UDim.new(0, 18)
+	TitleCorner.CornerRadius = UDim.new(0, 18)
 
+	-- الحافة: مذنّب مضيء بيلف (نفس حركة الزر الخارجي)
+	MainStroke.Thickness = 2.5
+	GradientStroke.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.1),
+		NumberSequenceKeypoint.new(0.55, 0.8),
+		NumberSequenceKeypoint.new(0.9, 0.8),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	loop(GradientStroke, 4.5, {Rotation = 360})
+
+	-- هالات مضيئة نابضة حوالين الواجهة
+	local halos = {}
+	local function halo(host, r, grow, thick, base)
+		local f = Instance.new("Frame")
+		f.Name = "AdamHalo"
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.new(0.5, 0, 0.5, 0)
+		f.Size = UDim2.new(1, grow, 1, grow)
+		f.BackgroundTransparency = 1
+		f.Active = false
+		corner(f, r + math.floor(grow / 2))
+		local s = strokeOf(f, thick, CurrentThemeColor, base)
+		f.Parent = host
+		loop(s, 1.3, {Transparency = base - 0.12}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, true)
+		table.insert(halos, s)
+	end
+	halo(MainFrame, 18, 10, 8, 0.88)
+	halo(MainFrame, 18, 22, 12, 0.94)
+
+	-- إطار داخلي رفيع
+	local rim = Instance.new("Frame")
+	rim.Name = "AdamRim"
+	rim.AnchorPoint = Vector2.new(0.5, 0.5)
+	rim.Position = UDim2.new(0.5, 0, 0.5, 0)
+	rim.Size = UDim2.new(1, -8, 1, -8)
+	rim.BackgroundTransparency = 1
+	rim.Active = false
+	corner(rim, 14)
+	local rimStroke = strokeOf(rim, 1, CurrentThemeColor, 0.7)
+	rim.Parent = MainFrame
+
+	-- خط مضيء تحت الشريط العلوي
 	local accentLine = Instance.new("Frame")
 	accentLine.Name = "AdamAccentLine"
 	accentLine.AnchorPoint = Vector2.new(0.5, 0)
@@ -3377,25 +4666,74 @@ pcall(function()
 	})
 	lineFade.Parent = accentLine
 
-	-- إطار متحرك (الحافة بتلف بالألوان) + نبضة للزر العائم
-	TweenService:Create(GradientStroke, TweenInfo.new(7, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360}):Play()
-	TweenService:Create(ToggleStroke, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Transparency = 0.6}):Play()
-	local toggleSheen = Instance.new("UIGradient")
-	toggleSheen.Rotation = 90
-	toggleSheen.Color = ColorSequence.new(WHITE, Color3.fromRGB(175, 180, 195))
-	toggleSheen.Parent = ToggleBtn
+	-- ===== 3) الشريط العلوي: عنوان بتدرّج لوني متحرك + لمعة بتعدّي (زي كلمة ADAM في الزر) =====
+	local titleGrad = Instance.new("UIGradient")
+	titleGrad.Offset = Vector2.new(-1, 0)
+	titleGrad.Parent = TitleLabel
+	loop(titleGrad, 2.2, {Offset = Vector2.new(1, 0)})
+	TitleLabel.TextColor3 = WHITE
 
-	-- ===== 3) الأزرار وخانات الكتابة =====
+	local hShine = Instance.new("Frame")
+	hShine.Name = "AdamShine"
+	hShine.Size = UDim2.new(1, 0, 1, 0)
+	hShine.BackgroundColor3 = WHITE
+	hShine.BorderSizePixel = 0
+	hShine.Active = false
+	hShine.ZIndex = 2
+	corner(hShine, 18)
+	local hShineGrad = shineGradient(hShine)
+	hShine.Parent = TitleFrame
+	task.spawn(function()
+		task.wait(1.5)
+		while ScreenGui and ScreenGui.Parent do
+			hShineGrad.Offset = Vector2.new(-1, 0)
+			tween(hShineGrad, 0.9, {Offset = Vector2.new(1, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			task.wait(4)
+		end
+	end)
+
+	-- نجوم بتلمع على أركان الواجهة
+	local sparks = {}
+	for _, p in ipairs({
+		UDim2.new(0, -6, 0, -8), UDim2.new(1, -8, 0, -10),
+		UDim2.new(0, -6, 1, -8), UDim2.new(1, -8, 1, -6),
+	}) do
+		local s = Instance.new("TextLabel")
+		s.Name = "AdamSpark"
+		s.Size = UDim2.new(0, 14, 0, 14)
+		s.Position = p
+		s.BackgroundTransparency = 1
+		s.Text = "✦"
+		s.TextSize = 13
+		s.Font = Enum.Font.GothamBold
+		s.TextColor3 = WHITE
+		s.TextTransparency = 1
+		s.ZIndex = 11
+		s.Parent = MainFrame
+		table.insert(sparks, s)
+		task.spawn(function()
+			task.wait(math.random() * 2)
+			while ScreenGui and ScreenGui.Parent do
+				tween(s, 0.35, {TextTransparency = 0, Rotation = 45})
+				task.wait(0.4)
+				tween(s, 0.5, {TextTransparency = 1, Rotation = 90})
+				task.wait(1 + math.random() * 2.5)
+				s.Rotation = 0
+			end
+		end)
+	end
+
+	-- ===== 4) الأزرار وخانات الكتابة: نفس الإطار الرفيع + لمعة عند المرور + نبضة عند الضغط =====
 	local styled = setmetatable({}, {__mode = "k"})
+	local themed = {}
 
 	local function styleButton(b)
 		if styled[b] then return end
 		styled[b] = true
 		local isHeader = (b == CloseUIBtn or b == LangBtnRef)
 		local baseTextSize = b.TextSize
-		local corner = b:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, isHeader and 6 or 8)
-		corner.Parent = b
+		corner(b, isHeader and 8 or 12)
+		local shG = nil
 		if not isHeader then
 			b.AutoButtonColor = false
 			b.TextScaled = true
@@ -3404,33 +4742,46 @@ pcall(function()
 			limit.MinTextSize = 7
 			limit.Parent = b
 			local pad = Instance.new("UIPadding")
-			pad.PaddingLeft = UDim.new(0, 6)
-			pad.PaddingRight = UDim.new(0, 6)
+			pad.PaddingLeft = UDim.new(0, 8)
+			pad.PaddingRight = UDim.new(0, 8)
 			pad.PaddingTop = UDim.new(0, 3)
 			pad.PaddingBottom = UDim.new(0, 3)
 			pad.Parent = b
-		end
-		local stroke = Instance.new("UIStroke")
-		stroke.Name = "AdamBtnStroke"
-		stroke.Color = WHITE
-		stroke.Transparency = 0.85
-		stroke.Thickness = 1
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = b
-		if not isHeader then
 			local sheen = Instance.new("UIGradient")
 			sheen.Rotation = 90
 			sheen.Color = ColorSequence.new(WHITE, Color3.fromRGB(214, 214, 224))
 			sheen.Parent = b
+			-- لمعة بتعدّي على الزر عند المرور عليه
+			local sh = Instance.new("Frame")
+			sh.Name = "AdamShine"
+			sh.Position = UDim2.new(0, -8, 0, -3)
+			sh.Size = UDim2.new(1, 16, 1, 6)
+			sh.BackgroundColor3 = WHITE
+			sh.BorderSizePixel = 0
+			sh.Active = false
+			sh.ZIndex = 5
+			corner(sh, 12)
+			shG = shineGradient(sh)
+			sh.Parent = b
 		end
+		local st = strokeOf(b, 1, CurrentThemeColor, 0.78)
+		st.Name = "AdamBtnStroke"
+		table.insert(themed, st)
 		local press = Instance.new("UIScale")
 		press.Name = "AdamPress"
 		press.Parent = b
+		local hovered = false
 		b.MouseEnter:Connect(function()
-			tween(stroke, 0.15, {Transparency = 0.25, Color = CurrentThemeColor})
+			hovered = true
+			tween(st, 0.15, {Transparency = 0.1, Thickness = 1.6})
+			if shG then
+				shG.Offset = Vector2.new(-1, 0)
+				tween(shG, 0.55, {Offset = Vector2.new(1, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+			end
 		end)
 		b.MouseLeave:Connect(function()
-			tween(stroke, 0.2, {Transparency = 0.85, Color = WHITE})
+			hovered = false
+			tween(st, 0.2, {Transparency = 0.78, Thickness = 1})
 			tween(press, 0.12, {Scale = 1})
 		end)
 		b.MouseButton1Down:Connect(function()
@@ -3439,27 +4790,25 @@ pcall(function()
 		b.MouseButton1Up:Connect(function()
 			tween(press, 0.18, {Scale = 1}, Enum.EasingStyle.Back)
 		end)
+		b.MouseButton1Click:Connect(function()
+			st.Thickness = 3.2
+			st.Transparency = 0
+			tween(st, 0.4, {Thickness = hovered and 1.6 or 1, Transparency = hovered and 0.1 or 0.78})
+		end)
 	end
 
 	local function styleInput(tb)
 		if styled[tb] then return end
 		styled[tb] = true
-		local corner = tb:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = tb
+		corner(tb, 12)
 		tb.PlaceholderColor3 = Color3.fromRGB(125, 135, 160)
-		local idle = Color3.fromRGB(70, 82, 112)
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = idle
-		stroke.Transparency = 0.35
-		stroke.Thickness = 1
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = tb
+		local st = strokeOf(tb, 1, CurrentThemeColor, 0.6)
+		table.insert(themed, st)
 		tb.Focused:Connect(function()
-			tween(stroke, 0.15, {Color = CurrentThemeColor, Transparency = 0})
+			tween(st, 0.15, {Thickness = 1.8, Transparency = 0})
 		end)
 		tb.FocusLost:Connect(function()
-			tween(stroke, 0.2, {Color = idle, Transparency = 0.35})
+			tween(st, 0.2, {Thickness = 1, Transparency = 0.6})
 		end)
 	end
 
@@ -3470,6 +4819,161 @@ pcall(function()
 			pcall(styleInput, d)
 		end
 	end
+
+	-- ===== شريط التبويبات (بعد ما الأزرار اتنسّقت) =====
+	if scroll then
+		local TAB_IDLE = Color3.fromRGB(22, 28, 48)
+		local TAB_TEXT = Color3.fromRGB(185, 195, 220)
+		tabBar = Instance.new("Frame")
+		tabBar.Name = "AdamTabs"
+		tabBar.BackgroundTransparency = 1
+		tabBar.Position = UDim2.new(0, 0, 0, TABS_TOP)
+		tabBar.Size = UDim2.new(1, 0, 0, 34)
+		tabBar.ZIndex = 2
+		tabBar.Parent = MainFrame
+
+		local tabBtns, tabStrokes = {}, {}
+		local activeTab = 1
+		local lastKey = nil
+
+		refreshTabs = function(force)
+			local c = CurrentThemeColor
+			local lang = (CurrentLang == "EN") and "EN" or "AR"
+			local key = lang .. "|" .. activeTab .. "|" .. tostring(c)
+			if key == lastKey and not force then return end
+			lastKey = key
+			for i, b in ipairs(tabBtns) do
+				local on = (i == activeTab)
+				b.Text = TAB_NAMES[lang][i]
+				tween(b, 0.18, {
+					BackgroundColor3 = on and c or TAB_IDLE,
+					BackgroundTransparency = on and 0.05 or 0.25,
+					TextColor3 = on and WHITE or TAB_TEXT,
+				})
+				tabStrokes[i].Color = c
+				tween(tabStrokes[i], 0.18, {Transparency = on and 0.2 or 0.8})
+			end
+		end
+
+		local function showTab(t, animate)
+			activeTab = t
+			scroll.CanvasPosition = Vector2.new(0, 0)
+			for ti, lines in ipairs(tabs) do
+				for k, objs in ipairs(lines) do
+					for _, o in ipairs(objs) do
+						if ti == t then
+							local fp = finalPos[o]
+							if animate then
+								o.Position = UDim2.new(fp.X.Scale, fp.X.Offset, fp.Y.Scale, fp.Y.Offset + 12)
+								task.delay((k - 1) * 0.03, function()
+									if activeTab == t then tween(o, 0.22, {Position = fp}, Enum.EasingStyle.Back) end
+								end)
+							else
+								o.Position = fp
+							end
+							o.Visible = origVisible[o]
+						else
+							o.Visible = false
+						end
+					end
+				end
+			end
+			refreshTabs()
+		end
+
+		local n = #TAB_ORDER
+		local gap = 0.02
+		local w = (0.92 - gap * (n - 1)) / n
+		for i = 1, n do
+			local b = Instance.new("TextButton")
+			b.Name = "AdamTab" .. i
+			b.AutoButtonColor = false
+			b.Size = UDim2.new(w, 0, 1, 0)
+			b.Position = UDim2.new(0.04 + (i - 1) * (w + gap), 0, 0, 0)
+			b.BackgroundColor3 = TAB_IDLE
+			b.BackgroundTransparency = 0.25
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 11
+			b.TextColor3 = TAB_TEXT
+			b.TextScaled = true
+			b.Text = TAB_NAMES.AR[i]
+			corner(b, 12)
+			local lim = Instance.new("UITextSizeConstraint")
+			lim.MaxTextSize = 12
+			lim.MinTextSize = 7
+			lim.Parent = b
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 4)
+			pad.PaddingRight = UDim.new(0, 4)
+			pad.Parent = b
+			local st = strokeOf(b, 1, CurrentThemeColor, 0.8)
+			local press = Instance.new("UIScale")
+			press.Parent = b
+			b.MouseButton1Down:Connect(function() tween(press, 0.08, {Scale = 0.94}) end)
+			b.MouseButton1Up:Connect(function() tween(press, 0.18, {Scale = 1}, Enum.EasingStyle.Back) end)
+			b.MouseLeave:Connect(function() tween(press, 0.12, {Scale = 1}) end)
+			b.MouseButton1Click:Connect(function()
+				if activeTab ~= i then showTab(i, true) end
+			end)
+			b.Parent = tabBar
+			tabBtns[i] = b
+			tabStrokes[i] = st
+		end
+		showTabFn = showTab
+		refreshTabs(true)
+	end
+	setMode(EggsMap.IsMobile and "tabs" or "list")
+
+	-- ===== شاشة اختيار الجهاز: نفس الشكل الجديد =====
+	pcall(function()
+		if not (SelectorGui and SelectorGui.Parent) then return end
+		local cam = Workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		SelectorGui.Size = UDim2.new(0, 340, 0, 214)
+		SelectorGui.Position = UDim2.new(0.5, -170, 0.5, -107)
+		SelectorGui.BackgroundColor3 = WHITE
+		local sg = Instance.new("UIGradient")
+		sg.Name = "AdamGlass"
+		sg.Rotation = 90
+		sg.Color = ColorSequence.new(NAVY_TOP, NAVY_BOTTOM)
+		sg.Parent = SelectorGui
+		SelectorCorner.CornerRadius = UDim.new(0, 18)
+		SelectorStroke.Thickness = 2.5
+		local selComet = Instance.new("UIGradient")
+		selComet.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.3, 0.1),
+			NumberSequenceKeypoint.new(0.55, 0.8),
+			NumberSequenceKeypoint.new(0.9, 0.8),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		selComet.Parent = SelectorStroke
+		loop(selComet, 4.5, {Rotation = 360})
+		halo(SelectorGui, 18, 10, 8, 0.88)
+		halo(SelectorGui, 18, 22, 12, 0.94)
+
+		SelectorTitle.Text = "اختر نوع جهازك  •  Choose your device"
+		SelectorTitle.Size = UDim2.new(0.9, 0, 0, 50)
+		SelectorTitle.Position = UDim2.new(0.05, 0, 0, 4)
+		SelectorTitle.TextScaled = true
+		local tl = Instance.new("UITextSizeConstraint")
+		tl.MaxTextSize = 15
+		tl.MinTextSize = 8
+		tl.Parent = SelectorTitle
+
+		PCBtn.Text = "💻  كمبيوتر  •  PC"
+		MobileBtn.Text = "📱  هاتف  •  Mobile"
+		PCBtn.Position = UDim2.new(0.075, 0, 0, 62)
+		MobileBtn.Position = UDim2.new(0.075, 0, 0, 122)
+		PCBtn.Size = UDim2.new(0.85, 0, 0, 46)
+		MobileBtn.Size = UDim2.new(0.85, 0, 0, 46)
+		styleButton(PCBtn)
+		styleButton(MobileBtn)
+
+		local selScale = Instance.new("UIScale")
+		selScale.Scale = math.clamp(math.min(1, (vp.X - 24) / 360, (vp.Y - 24) / 236), 0.55, 1)
+		selScale.Parent = SelectorGui
+	end)
 
 	-- عنوان الواجهة: يتصغّر تلقائياً لو النص طويل بدل ما ينقطع
 	pcall(function()
@@ -3490,7 +4994,23 @@ pcall(function()
 		TitleLabel.ZIndex = 10
 	end)
 
-	-- ===== 4) أنيميشن الظهور + مزامنة لون الثيم =====
+	-- ===== 5) اللوحات الجانبية (السيرفرات / الألوان / الدليل): نفس الشكل =====
+	for _, f in ipairs({ServerHopFrame, ThemeFrame, UpdatesFrame}) do
+		if f then
+			pcall(function()
+				f.BackgroundColor3 = WHITE
+				local g = Instance.new("UIGradient")
+				g.Name = "AdamGlass"
+				g.Rotation = 90
+				g.Color = ColorSequence.new(NAVY_TOP, NAVY_BOTTOM)
+				g.Parent = f
+				corner(f, 18)
+				halo(f, 18, 10, 8, 0.9)
+			end)
+		end
+	end
+
+	-- ===== 6) أنيميشن الظهور + مزامنة كل الألوان مع لون الثيم =====
 	table.insert(Connections, MainFrame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if MainFrame.Visible then
 			fit.Scale = baseScale * 0.9
@@ -3500,12 +5020,23 @@ pcall(function()
 
 	task.spawn(function()
 		while ScreenGui and ScreenGui.Parent do
-			local col = CurrentThemeColor
+			local c = CurrentThemeColor
+			local soft = c:Lerp(WHITE, 0.55)
 			pcall(function()
-				accentLine.BackgroundColor3 = col
-				if scroll then scroll.ScrollBarImageColor3 = col end
+				accentLine.BackgroundColor3 = c
+				rimStroke.Color = c
+				if scroll then scroll.ScrollBarImageColor3 = c end
+				refreshTabs()
+				for _, s in ipairs(halos) do s.Color = c end
+				for _, s in ipairs(sparks) do s.TextColor3 = soft end
+				for _, s in ipairs(themed) do s.Color = c end
+				titleGrad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, WHITE),
+					ColorSequenceKeypoint.new(0.5, soft),
+					ColorSequenceKeypoint.new(1, WHITE),
+				})
 			end)
-			task.wait(0.3)
+			task.wait(0.25)
 		end
 	end)
 end)
@@ -5191,15 +6722,8 @@ QgBBkQhEB//Z
 ]==]
 
 task.spawn(function()
-	local function notify(ar, en)
-		pcall(function()
-			StarterGui:SetCore("SendNotification", {
-				Title = (CurrentLang == "AR") and "خلفية الأنمي 🌸" or "Anime background 🌸",
-				Text = (CurrentLang == "AR") and ar or en,
-				Duration = 6
-			})
-		end)
-	end
+	-- بدون أي رسائل: لو الصورة ما اتحملت الخلفية ببساطة ما تظهر
+	local function notify(ar, en) end
 
 	local ok, err = pcall(function()
 		if typeof(writefile) ~= "function" or typeof(getcustomasset) ~= "function" then
