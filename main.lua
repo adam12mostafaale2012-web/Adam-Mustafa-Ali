@@ -165,7 +165,7 @@ local Translations = {
 		Footer = "Left Ctrl: إخفاء / إظهار الواجهة",
 		ON = "ON",
 		OFF = "OFF",
-		LangBtn = "EN"
+		LangBtn = "English"
 	},
 	EN = {
 		Title = "⚡ ADAM & YASEEN CONTROLLER ⚡",
@@ -228,7 +228,7 @@ local Translations = {
 		Footer = "Left Ctrl: Hide / Show UI",
 		ON = "ON",
 		OFF = "OFF",
-		LangBtn = "AR"
+		LangBtn = "عربي"
 	}
 }
 
@@ -342,7 +342,7 @@ EggsMap.PlayIntroOld = function()
 	if EggsMap.IntroPlayed then return end
 	EggsMap.IntroPlayed = true
 
-	local IntroGui, blur
+	local IntroGui, blur, skipConn
 	pcall(function()
 		local TweenService = game:GetService("TweenService")
 		local accent = CurrentThemeColor
@@ -610,6 +610,40 @@ EggsMap.PlayIntroOld = function()
 		tw(Backdrop, 0.35, {GroupTransparency = 0})
 		EggsMap.PlayIntroMusic()
 		local T0 = os.clock()
+
+		-- اضغط في أي مكان للتخطي (زي الهاتف)
+		local Hint = Instance.new("TextLabel")
+		Hint.AnchorPoint = Vector2.new(0.5, 1)
+		Hint.Position = UDim2.new(0.5, 0, 1, -16)
+		Hint.Size = UDim2.new(1, 0, 0, 18)
+		Hint.BackgroundTransparency = 1
+		Hint.Text = (CurrentLang ~= "EN") and "اضغط في أي مكان للتخطي  •  Click anywhere to skip" or "Click anywhere to skip"
+		Hint.Font = Enum.Font.Gotham
+		Hint.TextSize = 12
+		Hint.TextColor3 = Color3.fromRGB(170, 180, 200)
+		Hint.TextTransparency = 1
+		Hint.ZIndex = 50
+		Hint.Parent = Backdrop
+		task.delay(0.75, function()
+			if Hint.Parent and not skipped then tw(Hint, 0.6, {TextTransparency = 0.3}) end
+		end)
+
+		local SkipBtn = Instance.new("TextButton")
+		SkipBtn.Size = UDim2.new(1, 0, 1, 0)
+		SkipBtn.BackgroundTransparency = 1
+		SkipBtn.Text = ""
+		SkipBtn.AutoButtonColor = false
+		SkipBtn.ZIndex = 60
+		SkipBtn.Parent = Backdrop
+		SkipBtn.MouseButton1Click:Connect(function()
+			if os.clock() - T0 > 0.7 then skipped = true end
+		end)
+		skipConn = UserInputService.InputBegan:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Return then
+				if os.clock() - T0 > 0.7 then skipped = true end
+			end
+		end)
+
 		local function at(sec)
 			while os.clock() - T0 < sec and not skipped do task.wait(0.02) end
 			return not skipped
@@ -724,6 +758,7 @@ EggsMap.PlayIntroOld = function()
 	end)
 
 	-- تنظيف مضمون (حتى لو حصل خطأ في المنتصف)
+	pcall(function() if skipConn then skipConn:Disconnect() end end)
 	pcall(function() if blur then blur:Destroy() end end)
 	pcall(function() if IntroGui then IntroGui:Destroy() end end)
 end
@@ -1605,7 +1640,7 @@ TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 TitleLabel.Parent = TitleFrame
 
 LangBtnRef = Instance.new("TextButton")
-LangBtnRef.Size = UDim2.new(0, 44, 0, 28)
+LangBtnRef.Size = UDim2.new(0, 50, 0, 28)
 LangBtnRef.Position = UDim2.new(0.63, 0, 0.24, 0)
 LangBtnRef.BackgroundColor3 = Color3.fromRGB(28, 35, 50)
 LangBtnRef.BackgroundTransparency = 0.3
