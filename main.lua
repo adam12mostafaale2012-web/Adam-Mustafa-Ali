@@ -769,6 +769,7 @@ EggsMap.PlayIntroOld = function()
 	pcall(function() if skipConn then skipConn:Disconnect() end end)
 	pcall(function() if blur then blur:Destroy() end end)
 	pcall(function() if IntroGui then IntroGui:Destroy() end end)
+	EggsMap.IntroDone = true -- الإنترو خلص (الأزرار المحفوظة بتستنى ده)
 end
 
 -- 🎬 مقدمة احترافية "ادم وياسين" (بتشتغل بعد ما تختار نوع الجهاز) - بتتأقلم مع الهاتف والكمبيوتر
@@ -1205,6 +1206,7 @@ EggsMap.PlayIntroNew = function()
 	pcall(function() if skipConn then skipConn:Disconnect() end end)
 	pcall(function() if blur then blur:Destroy() end end)
 	pcall(function() if IntroGui then IntroGui:Destroy() end end)
+	EggsMap.IntroDone = true -- الإنترو خلص (الأزرار المحفوظة بتستنى ده)
 end
 
 -- المقدمة حسب الجهاز: الهاتف = المقدمة الجديدة / الكمبيوتر = المقدمة السينمائية السابقة
@@ -5269,7 +5271,11 @@ do
 		if type(data.aimRadius) == "number" then EggsMap.SetAimRadius(data.aimRadius) end
 		if type(data.toggles) == "table" then
 			task.spawn(function()
-				task.wait(1.5) -- نستنى الواجهة والشخصية يجهزوا
+				-- نستنى تختار نوع الجهاز (كمبيوتر / هاتف) ويخلص الإنترو، وبعدها بس نفعّل الأزرار المحفوظة
+				while SelectorGui and SelectorGui.Parent do task.wait(0.2) end
+				local waitStart = tick()
+				while not EggsMap.IntroDone and tick() - waitStart < 30 do task.wait(0.2) end
+				task.wait(0.8) -- الواجهة والشخصية يجهزوا
 				for key, on in pairs(data.toggles) do
 					local tg = EggsMap.Toggles and EggsMap.Toggles[key]
 					if on == true and tg then pcall(tg.set, true) end
