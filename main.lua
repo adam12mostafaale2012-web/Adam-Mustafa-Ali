@@ -160,7 +160,7 @@ local Translations = {
 15. ⚙️ نظام الصيانة الحية: نظام حماية وإغلاق فوري يدار بواسطة المهندس أدم.
 16. 🚨 كشف الهاكرز (Steal a Brainrot): بيلوّن أي هاكر أحمر ويكتب فوقه "هاكر" مع تحذير (سرعة / طيران / تيليبورت / اختراق جدران).
 17. 🪙 جمع الكوينز تلقائياً (MM2): ما بيعملش حاجة في اللوبي، وبيبدأ لما الجولة تبدأ والكوينز تظهر، ويقف لو مت أو الحقيبة اتملت ويكمل في الجولة الجاية.
-18. 🎯 ايم بوت: دايرة على الشاشة بتتحكم في حجمها من الخانة جنب الزر (20-500)، أول ما أي جزء من جسم لاعب يلمس الدايرة بيجيلك إشعار ويتعلّم والكاميرا بتتصوّب على راسه فوراً مع توقّع حركته (ومش بيصوّب على اللي معاك في نفس الفريق).
+18. 🎯 ايم بوت: دايرة على الشاشة بتتحكم في حجمها من الخانة جنب الزر (20-500)، أول ما أي جزء من جسم لاعب يلمس الدايرة بيتعلّم بالبرتقالي والكاميرا بتتصوّب على راسه فوراً مع توقّع حركته (ومش بيصوّب على اللي معاك في نفس الفريق). ولو اللعبة كل ضد كل فعّل زرار "كل ضد كل (FFA)" (أو بيكتشفها تلقائياً).
 19. 💾 حفظ الإعدادات: بيحفظ كمان الأزرار المفعّلة (سرعة، طيران، منصة، ايم بوت...)، وبتتفعّل لوحدها لما تشغّل السكربت تاني.
 ]],
 		Country = "الموقع: ",
@@ -227,7 +227,7 @@ local Translations = {
 15. ⚙️ Instant Maintenance System: Safety system managed by Developer Adam.
 16. 🚨 Hack Detector (Steal a Brainrot): Marks hackers in red with a HACKER tag + warning (speed / fly / teleport / noclip).
 17. 🪙 MM2 Auto Coin Collect: Idle in the lobby, starts when a round begins and coins appear, stops if you die or the bag is full, resumes next round.
-18. 🎯 Aimbot: An on-screen circle whose size you set in the box next to the button (20-500). The moment any part of a player's body touches it you get a notification, they get marked, and the camera snaps to their head instantly with movement prediction (and ignores your teammates).
+18. 🎯 Aimbot: An on-screen circle whose size you set in the box next to the button (20-500). The moment any part of a player's body touches it they get marked in orange, and the camera snaps to their head instantly with movement prediction (and ignores your teammates). In free-for-all games enable the "Aimbot FFA Mode" toggle (it also auto-detects it).
 19. 💾 Save Settings: Also saves which toggles are ON (speed, fly, platform, aimbot...) and re-enables them automatically next time you run the script.
 ]],
 		Country = "Region: ",
@@ -4376,6 +4376,8 @@ do
 	local AIM_PREDICT = 0.1     -- توقّع حركة اللاعب (بالثواني) عشان تصيب المتحرك
 	local AIM_WALLCHECK = true  -- ما يصوّبش على لاعب ورا حيطة
 	local AIM_TEAMCHECK = true  -- ما يصوّبش على أي لاعب معاك في نفس الفريق (التيم)
+	local AIM_NOTIFY = false     -- true = يطلعلك إشعار على اليمين باسم اللاعب لما يدخل الدايرة | false = بدون إشعار (التعليم بالبرتقالي شغال برضه)
+	local AimFFAMode = false    -- وضع "كل ضد كل": يصوّب على الكل حتى لو في نفس الفريق (بيتحكم فيه زرار تحت الإيم بوت)
 	local AIM_DEBUG = true      -- بيكتب في الإشعار (وفي F9) بيانات الفريق بتاعتك وبتاعت اللاعب، عشان نظبط الفحص. اقفله (false) بعد ما تخلص
 	local AIM_AUTO = true       -- true = يصوّب فوراً أول ما لاعب يدخل الدايرة | false = لازم تدوس كليك يمين
 	local AIM_PARTS = {"Head", "UpperTorso", "HumanoidRootPart", "Torso"} -- الأولوية: الراس، ولو مش ظاهر الجسم
@@ -4550,22 +4552,40 @@ do
 		return (#parts > 0) and table.concat(parts, ", ") or "-"
 	end
 
-	-- لاعب معاك في نفس الفريق؟ (أي إشارة فريق متطابقة بينكم = نفس الفريق)
-	local TeamCache = setmetatable({}, {__mode = "k"})
-	local function isTeammate(p)
-		if not AIM_TEAMCHECK then return false end
-		local c = TeamCache[p]
-		if c and tick() - c.t < 0.5 then return c.v end
-		local mine, theirs = teamSignals(LocalPlayer), teamSignals(p)
-		local same = false
-		for k, v in pairs(mine) do
-			if theirs[k] ~= nil and theirs[k] == v then
-				same = true
-				break
+	-- حالة الفرق (بتتحدّث كل نص ثانية): مين معاك في نفس الفريق، وهل اللعبة "كل ضد كل" (كل اللاعبين نفس الفريق)
+	local TeamState = {t = 0, map = {}, ffa = false}
+	local function refreshTeams()
+		if tick() - TeamState.t < 0.5 then return end
+		TeamState.t = tick()
+		local mine = teamSignals(LocalPlayer)
+		local others, matches = 0, 0
+		local map = setmetatable({}, {__mode = "k"})
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer then
+				others = others + 1
+				local theirs = teamSignals(p)
+				local same = false
+				for k, v in pairs(mine) do
+					if theirs[k] ~= nil and theirs[k] == v then
+						same = true
+						break
+					end
+				end
+				map[p] = same
+				if same then matches = matches + 1 end
 			end
 		end
-		TeamCache[p] = {t = tick(), v = same}
-		return same
+		TeamState.map = map
+		-- لو لاعبين اتنين أو أكتر وكلهم "نفس فريقك" يبقى مفيش فرق حقيقية (كل ضد كل) فنصوّب على الكل
+		TeamState.ffa = (others >= 2 and matches == others)
+	end
+
+	-- لاعب معاك في نفس الفريق؟
+	local function isTeammate(p)
+		if not AIM_TEAMCHECK or AimFFAMode then return false end
+		refreshTeams()
+		if TeamState.ffa then return false end
+		return TeamState.map[p] == true
 	end
 
 	-- بيختار أقرب لاعب لمركز الدايرة. وأثناء التصويب بيفضل ماسك على نفس اللاعب (حتى لو خرج شوية من الدايرة)
@@ -4608,15 +4628,18 @@ do
 				if AIM_DEBUG then
 					local mine, theirs = describeSignals(teamSignals(LocalPlayer)), describeSignals(teamSignals(target))
 					print("[Aimbot] me: " .. mine .. " | " .. target.Name .. ": " .. theirs)
-					info = "\n" .. string.sub("me[" .. mine .. "] he[" .. theirs .. "]", 1, 150)
+					local mode = AimFFAMode and "FFA-manual " or (TeamState.ffa and "FFA-auto " or "")
+					info = "\n" .. string.sub(mode .. "me[" .. mine .. "] he[" .. theirs .. "]", 1, 150)
 				end
-				pcall(function()
-					StarterGui:SetCore("SendNotification", {
-						Title = (CurrentLang == "AR") and "ايم بوت 🎯" or "Aimbot 🎯",
-						Text = ((CurrentLang == "AR") and "دخل الدايرة: " or "In the circle: ") .. target.DisplayName .. " (@" .. target.Name .. ")" .. info,
-						Duration = AIM_DEBUG and 7 or 3
-					})
-				end)
+				if AIM_NOTIFY then
+					pcall(function()
+						StarterGui:SetCore("SendNotification", {
+							Title = (CurrentLang == "AR") and "ايم بوت 🎯" or "Aimbot 🎯",
+							Text = ((CurrentLang == "AR") and "دخل الدايرة: " or "In the circle: ") .. target.DisplayName .. " (@" .. target.Name .. ")" .. info,
+							Duration = AIM_DEBUG and 7 or 3
+						})
+					end)
+				end
 			end
 		end
 
@@ -4692,6 +4715,12 @@ do
 
 	AimInput.FocusLost:Connect(function()
 		if not EggsMap.SetAimRadius(AimInput.Text) then AimInput.Text = tostring(AimRadius) end
+	end)
+
+	-- زرار "كل ضد كل": لو اللعبة FPS كل واحد ضد التاني وفحص الفريق مش مظبوط، فعّله وهيصوّب على الكل
+	createSimpleToggle(944, "كل ضد كل (FFA) - ايم بوت", "Aimbot FFA Mode", function(enabled)
+		AimFFAMode = enabled
+		TeamState.t = 0
 	end)
 end
 
@@ -5298,10 +5327,10 @@ do
 
 end
 
--- 17. Region / Country Label (Y: 944)
+-- 17. Region / Country Label (Y: 984)
 CountryLabelRef = Instance.new("TextLabel")
 CountryLabelRef.Size = UDim2.new(0.9, 0, 0, 28)
-CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 944)
+CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 984)
 CountryLabelRef.BackgroundTransparency = 1
 CountryLabelRef.Text = Translations[CurrentLang].CountryLoading
 CountryLabelRef.TextColor3 = Color3.fromRGB(0, 210, 255)
@@ -5326,10 +5355,10 @@ task.spawn(function()
 	end
 end)
 
--- 18. Footer Label (Y: 980)
+-- 18. Footer Label (Y: 1020)
 FooterLabelRef = Instance.new("TextLabel")
 FooterLabelRef.Size = UDim2.new(0.9, 0, 0, 24)
-FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 980)
+FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 1020)
 FooterLabelRef.BackgroundTransparency = EggsMap.BtnAlpha
 FooterLabelRef.Text = Translations[CurrentLang].Footer
 FooterLabelRef.TextColor3 = Color3.fromRGB(130, 140, 160)
@@ -5413,7 +5442,7 @@ pcall(function()
 	-- ===== 1) تبويبات (Tabs) + تمرير: الواجهة بقت قصيرة وتناسب الهاتف والكمبيوتر =====
 	local TAB_ORDER = {
 		{64, 104, 144, 184, 224, 344},       -- 🏃 الحركة
-		{264, 304, 704, 864, 904, 744, 824},                 -- 👁 الرؤية
+		{264, 304, 704, 864, 904, 944, 744, 824},                 -- 👁 الرؤية
 		{464, 504, 544},                      -- 🧭 التنقل
 		{424, 384, 664, 584, 624, 784},       -- 🚀 المزيد
 	}
@@ -5453,7 +5482,7 @@ pcall(function()
 	for _, ch in ipairs(MainFrame:GetChildren()) do
 		if ch:IsA("GuiObject") and ch ~= scroll and not skip[ch] and ch.Position.Y.Scale == 0 then
 			local y = ch.Position.Y.Offset
-			if y >= 930 then
+			if y >= 970 then
 				table.insert(footers, ch)
 			elseif y >= 60 then
 				byY[y] = byY[y] or {}
