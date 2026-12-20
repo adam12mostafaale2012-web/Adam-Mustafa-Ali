@@ -146,7 +146,7 @@ local Translations = {
 1. 🏃 زيادة السرعة الخارقة: التحكم الكامل في سرعة المشي من (1 إلى 200).
 2. 🦅 الطيران الحر (Flight): طيران احترافي سلس مع التحكم بالسرعة والأبعاد.
 3. 👻 اختراق الجدران (Noclip): المرور من خلال المباني والألواح بسهولة.
-4. 🏗️ منصة الارتكاز (Quantum Platform): إنشاء أرضية نيون تحتك (تفعيل بحرف F).
+4. 🏗️ منصة الارتكاز (Quantum Platform): إنشاء أرضية نيون تحتك (المفتاح الافتراضي F، دوس على [ F ] وبعدين أي زرار تاني عشان تغيّره).
 5. ⚡ التفاعل الفوري (Instant Interact): فتح الأبواب والكلتشات بدون انتظار.
 6. 👁️ كشف الأماكن (ESP): إظهار مجسمات جميع اللاعبين خلف الجدران مع التحديث التلقائي عند الموت والرسبون.
 7. 🔪 كشف أدوار Murder Mystery 2: تحديد القاتل (أحمر)، الشريف (أزرق)، البريء (أصفر).
@@ -158,6 +158,10 @@ local Translations = {
 13. 🎨 مخصص الألوان (Theme Color): خيارات تغيير لون الواجهة (أخضر، أحمر، أزرق، بنفسجي).
 14. 📱💻 دعم جميع الأجهزة: وضع مخصص ومريح للكمبيوتر والموبايل.
 15. ⚙️ نظام الصيانة الحية: نظام حماية وإغلاق فوري يدار بواسطة المهندس أدم.
+16. 🚨 كشف الهاكرز (Steal a Brainrot): بيلوّن أي هاكر أحمر ويكتب فوقه "هاكر" مع تحذير (سرعة / طيران / تيليبورت / اختراق جدران).
+17. 🪙 جمع الكوينز تلقائياً (MM2): ما بيعملش حاجة في اللوبي، وبيبدأ لما الجولة تبدأ والكوينز تظهر، ويقف لو مت أو الحقيبة اتملت ويكمل في الجولة الجاية.
+18. 🎯 ايم بوت: دايرة على الشاشة بتتحكم في حجمها من الخانة جنب الزر (20-500)، أول ما أي جزء من جسم لاعب يلمس الدايرة بيجيلك إشعار ويتعلّم والكاميرا بتتصوّب على راسه فوراً مع توقّع حركته (ومش بيصوّب على اللي معاك في نفس الفريق).
+19. 💾 حفظ الإعدادات: بيحفظ كمان الأزرار المفعّلة (سرعة، طيران، منصة، ايم بوت...)، وبتتفعّل لوحدها لما تشغّل السكربت تاني.
 ]],
 		Country = "الموقع: ",
 		CountryLoading = "الموقع: جاري التحميل...",
@@ -209,7 +213,7 @@ local Translations = {
 1. 🏃 Walk Speed Boost: Custom speed adjustment (1 to 200).
 2. 🦅 Free Flight Glider: Smooth flight matrix with custom speed control.
 3. 👻 Wall Noclip: Walk directly through walls and obstacles.
-4. 🏗️ Quantum Platform: Creates a neon platform below player (Hotkey: F).
+4. 🏗️ Quantum Platform: Creates a neon platform below player (default hotkey F, click [ F ] then press any key to change it).
 5. ⚡ Instant Interact: Instant proximity prompts activation (0 Hold Delay).
 6. 👁️ Player ESP: Highlights all players with flawless auto-respawn sync.
 7. 🔪 MM2 Role Reveal: Identifies Murderers (Red), Sheriffs (Blue), and Innocents (Yellow).
@@ -221,6 +225,10 @@ local Translations = {
 13. 🎨 Theme Color Customizer: Change script main visual color (Green, Red, Blue, Purple).
 14. 📱💻 Dual Platform Support: Optimized layouts for both PC and Mobile devices.
 15. ⚙️ Instant Maintenance System: Safety system managed by Developer Adam.
+16. 🚨 Hack Detector (Steal a Brainrot): Marks hackers in red with a HACKER tag + warning (speed / fly / teleport / noclip).
+17. 🪙 MM2 Auto Coin Collect: Idle in the lobby, starts when a round begins and coins appear, stops if you die or the bag is full, resumes next round.
+18. 🎯 Aimbot: An on-screen circle whose size you set in the box next to the button (20-500). The moment any part of a player's body touches it you get a notification, they get marked, and the camera snaps to their head instantly with movement prediction (and ignores your teammates).
+19. 💾 Save Settings: Also saves which toggles are ON (speed, fly, platform, aimbot...) and re-enables them automatically next time you run the script.
 ]],
 		Country = "Region: ",
 		CountryLoading = "Region: Syncing...",
@@ -2840,6 +2848,9 @@ LangBtnRef.MouseButton1Click:Connect(function()
 	EggsMap.ApplyLang()
 end)
 
+-- سجل الأزرار اللي ليها حالة تشغيل/إيقاف (عشان "حفظ الإعدادات" يحفظ المفعّل منها ويشغّلها تلقائياً)
+EggsMap.Toggles = EggsMap.Toggles or {}
+
 local function createSimpleToggle(posY, textKeyAR, textKeyEN, onClick)
 	local button = Instance.new("TextButton")
 	button.Size = UDim2.new(0.9, 0, 0, 32)
@@ -2873,6 +2884,17 @@ local function createSimpleToggle(posY, textKeyAR, textKeyEN, onClick)
 
 	table.insert(UIUpdaters, updateText)
 	updateText()
+
+	EggsMap.Toggles[textKeyEN] = {
+		get = function() return state end,
+		set = function(v)
+			if v ~= state then
+				state = v
+				updateText()
+				onClick(state)
+			end
+		end,
+	}
 	return button
 end
 
@@ -2947,6 +2969,16 @@ end))
 
 updateSpeedUI()
 
+EggsMap.Toggles["__speed"] = {
+	get = function() return SpeedEnabled end,
+	set = function(v)
+		if v ~= SpeedEnabled then
+			SpeedEnabled = v
+			updateSpeedUI()
+		end
+	end,
+}
+
 -- 2. Fly Section (Y: 104)
 local FlyInput = Instance.new("TextBox")
 FlyInput.Size = UDim2.new(0.28, 0, 0, 32)
@@ -2999,7 +3031,7 @@ FlyInput.FocusLost:Connect(function()
 	updateFlyUI()
 end)
 
-FlyBtnRef.MouseButton1Click:Connect(function()
+function EggsMap.ToggleFly()
 	FlyEnabled = not FlyEnabled
 	updateFlyUI()
 	local char = LocalPlayer.Character
@@ -3024,7 +3056,16 @@ FlyBtnRef.MouseButton1Click:Connect(function()
 		if BodyVelocity then BodyVelocity:Destroy() BodyVelocity = nil end
 		if BodyGyro then BodyGyro:Destroy() BodyGyro = nil end
 	end
-end)
+end
+
+FlyBtnRef.MouseButton1Click:Connect(EggsMap.ToggleFly)
+
+EggsMap.Toggles["__fly"] = {
+	get = function() return FlyEnabled end,
+	set = function(v)
+		if v ~= FlyEnabled then EggsMap.ToggleFly() end
+	end,
+}
 
 table.insert(Connections, RunService.RenderStepped:Connect(function()
 	if FlyEnabled then
@@ -3157,8 +3198,26 @@ PlatformKeyBtn.BackgroundTransparency = 0.3
 PlatformKeyBtn.Text = "[ F ]"
 PlatformKeyBtn.TextColor3 = Color3.fromRGB(0, 255, 170)
 PlatformKeyBtn.TextSize = 10
+PlatformKeyBtn.TextScaled = true
 PlatformKeyBtn.Font = Enum.Font.GothamBold
 PlatformKeyBtn.Parent = MainFrame
+
+local platformKeyLimit = Instance.new("UITextSizeConstraint")
+platformKeyLimit.MaxTextSize = 10
+platformKeyLimit.MinTextSize = 6
+platformKeyLimit.Parent = PlatformKeyBtn
+
+-- ===== مفتاح المنصة قابل للتغيير: دوس على [ F ] وبعدين دوس أي زرار (Esc للإلغاء) =====
+EggsMap.PlatformKeyName = "F"
+local PlatformKeyListening = false
+
+function EggsMap.SetPlatformKey(name)
+	local ok, kc = pcall(function() return Enum.KeyCode[name] end)
+	if not ok or not kc or kc == Enum.KeyCode.Unknown then return false end
+	EggsMap.PlatformKeyName = name
+	PlatformKeyBtn.Text = "[ " .. name .. " ]"
+	return true
+end
 
 local platformKeyCorner = Instance.new("UICorner")
 platformKeyCorner.CornerRadius = UDim.new(0, 6)
@@ -3199,17 +3258,37 @@ PlatformBtnRef.MouseButton1Click:Connect(function()
 end)
 
 PlatformKeyBtn.MouseButton1Click:Connect(function()
-	updatePlatformState(not PlatformEnabled)
+	PlatformKeyListening = true
+	PlatformKeyBtn.Text = "[ ... ]"
 end)
 
 table.insert(Connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	-- وضع الاختيار: أول زرار كيبورد بتدوسه بيبقى مفتاح المنصة
+	if PlatformKeyListening then
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+			PlatformKeyListening = false
+			if input.KeyCode == Enum.KeyCode.Escape then
+				EggsMap.SetPlatformKey(EggsMap.PlatformKeyName) -- إلغاء: نرجّع المفتاح القديم
+			else
+				EggsMap.SetPlatformKey(input.KeyCode.Name)
+			end
+		end
+		return
+	end
 	if gameProcessed then return end
-	if input.KeyCode == Enum.KeyCode.F then
+	if input.KeyCode.Name == EggsMap.PlatformKeyName then
 		updatePlatformState(not PlatformEnabled)
 	end
 end))
 
 updatePlatformState(false)
+
+EggsMap.Toggles["__platform"] = {
+	get = function() return PlatformEnabled end,
+	set = function(v)
+		if v ~= PlatformEnabled then updatePlatformState(v) end
+	end,
+}
 
 table.insert(Connections, RunService.RenderStepped:Connect(function()
 	if PlatformEnabled and FollowPlatformPart then
@@ -4127,6 +4206,881 @@ do
 	end)
 end
 
+-- 16.7 زر جمع الكوينز تلقائياً في MM2 (Y: 864) - بيروح لأقرب كوين في الماب ويجمعه واحد ورا التاني
+do
+	local TweenService = game:GetService("TweenService")
+	local CoinEnabled = false
+	local CoinRun = 0
+	local CoinTween = nil
+	local CoinVisited = {}
+	local COIN_SPEED = 26 -- سرعة الحركة (studs/ثانية) - كل ما تقلها يبقى أأمن من الباند
+
+	-- الماب بيتغير كل جولة، فبندور على CoinContainer جوه أي ماب موجود في Workspace
+	local function getCoinContainer()
+		for _, m in ipairs(Workspace:GetChildren()) do
+			if m:IsA("Model") or m:IsA("Folder") then
+				local cc = m:FindFirstChild("CoinContainer")
+				if cc then return cc end
+			end
+		end
+		return nil
+	end
+
+	local function nearestCoin(container, fromPos)
+		local best, bestDist = nil, math.huge
+		for _, c in ipairs(container:GetChildren()) do
+			if c:IsA("BasePart") and c.Name == "Coin_Server" and not CoinVisited[c] and c:FindFirstChild("TouchInterest") then
+				local d = (c.Position - fromPos).Magnitude
+				if d < bestDist then best, bestDist = c, d end
+			end
+		end
+		return best
+	end
+
+	-- الحقيبة ممتلئة؟ واجهة MM2 بتظهر عنصر "Full" جوه كل نوع كوين في CoinBags، وبيختفي لوحده مع الجولة الجديدة
+	local function isBagFull()
+		local full = false
+		pcall(function()
+			local bags = LocalPlayer.PlayerGui.MainGUI.Game.CoinBags.Container
+			for _, bag in ipairs(bags:GetChildren()) do
+				local f = bag:FindFirstChild("Full")
+				if f and f:IsA("GuiObject") and f.Visible then
+					full = true
+					break
+				end
+			end
+		end)
+		return full
+	end
+
+	local function stopCoins()
+		CoinEnabled = false
+		CoinRun = CoinRun + 1
+		if CoinTween then pcall(function() CoinTween:Cancel() end) CoinTween = nil end
+		CoinVisited = {}
+	end
+
+	table.insert(Connections, {Disconnect = stopCoins})
+
+	-- حركة سلسة (مش تيليبورت فجأة) عشان نقلل خطر الطرد/الباند
+	local function flyTo(hrp, target, myRun)
+		local dist = (hrp.Position - target).Magnitude
+		local hum = hrp.Parent and hrp.Parent:FindFirstChildOfClass("Humanoid")
+		local info = TweenInfo.new(math.max(dist / COIN_SPEED, 0.05), Enum.EasingStyle.Linear)
+		local tw = TweenService:Create(hrp, info, {CFrame = CFrame.new(target)})
+		CoinTween = tw
+		local done = false
+		local conn = tw.Completed:Connect(function() done = true end)
+		tw:Play()
+		local t0 = tick()
+		while not done and CoinEnabled and CoinRun == myRun and tick() - t0 < 15 and hrp.Parent and hum and hum.Health > 0 do
+			task.wait()
+		end
+		conn:Disconnect()
+		if not done then pcall(function() tw:Cancel() end) end
+		CoinTween = nil
+		return done
+	end
+
+	createSimpleToggle(864, "جمع الكوينز تلقائياً (MM2)", "MM2 Auto Coin Collect", function(enabled)
+		stopCoins()
+		if not enabled then return end
+		CoinEnabled = true
+		CoinRun = CoinRun + 1
+		local myRun = CoinRun
+
+		task.spawn(function()
+			local lastContainer = nil
+			local notifiedFull = false
+			local seenAt = 0
+			local roundChar = nil      -- الشخصية اللي بدأت بيها الجولة دي
+			local eliminated = false   -- مت/اتقطلت في الجولة دي = نقف لحد الجولة الجاية
+			local notifiedDead = false
+			while CoinEnabled and CoinRun == myRun do
+				local char = LocalPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				local container = getCoinContainer()
+
+				-- جولة/ماب جديد = نفضّي قايمة الكوينز اللي زرناها
+				if container ~= lastContainer then
+					lastContainer = container
+					CoinVisited = {}
+					notifiedFull = false
+					seenAt = tick() -- وقت ظهور ماب الجولة الجديدة
+					roundChar = nil
+					eliminated = false
+					notifiedDead = false
+				end
+
+				-- لو الشخصية اتغيرت (مت ورجعت اللوبي) أو صحتها خلصت = خرجنا من الجولة دي، نقف لحد جولة جديدة
+				if container and roundChar and not eliminated and (char ~= roundChar or not hum or hum.Health <= 0) then
+					eliminated = true
+					if not notifiedDead then
+						notifiedDead = true
+						pcall(function()
+							StarterGui:SetCore("SendNotification", {
+								Title = (CurrentLang == "AR") and "خرجت من الجولة 💀" or "Out of the round 💀",
+								Text = (CurrentLang == "AR") and "وقفت التجميع لحد الجولة الجاية" or "Collecting paused until the next round",
+								Duration = 5
+							})
+						end)
+					end
+				end
+
+				if hrp and hum and hum.Health > 0 and container and isBagFull() then
+					-- الحقيبة اتملت: نقف عن التجميع، ولما الجولة الجاية تبدأ الحقيبة بتتفضى ونكمل لوحدنا
+					if not notifiedFull then
+						notifiedFull = true
+						pcall(function()
+							StarterGui:SetCore("SendNotification", {
+								Title = (CurrentLang == "AR") and "الحقيبة امتلت 🎒" or "Bag is full 🎒",
+								Text = (CurrentLang == "AR") and "وقفت التجميع، هكمل تلقائياً في الجولة الجاية" or "Collecting paused, will resume next round",
+								Duration = 5
+							})
+						end)
+					end
+					task.wait(0.5)
+				elseif hrp and hum and hum.Health > 0 and container and not eliminated and tick() - seenAt >= 2 then
+					if not roundChar then roundChar = char end
+					-- بنستنى ثانيتين بعد بداية الجولة عشان اللاعبين ينتقلوا للماب والكوينز تظهر
+					local coin = nearestCoin(container, hrp.Position)
+					if coin then
+						CoinVisited[coin] = true
+						if flyTo(hrp, coin.Position, myRun) and coin.Parent then
+							-- لو الاكسكيوتر بيدعم firetouchinterest نضمن اللمس
+							if typeof(firetouchinterest) == "function" then
+								pcall(function()
+									firetouchinterest(hrp, coin, 0)
+									firetouchinterest(hrp, coin, 1)
+								end)
+							end
+							task.wait(0.12)
+						end
+					else
+						task.wait(0.5) -- مفيش كوينز دلوقتي
+					end
+				else
+					task.wait(0.5) -- مفيش جولة شغالة أو اللاعب ميت
+				end
+			end
+		end)
+	end)
+end
+
+-- 16.8 ايم بوت (Y: 904) - دايرة على الشاشة بحجم تتحكم فيه: أي لاعب يدخلها بيجيلك إشعار ويتعلّم، والكاميرا بتتصوّب عليه
+do
+	local AIM_SMOOTH = 1        -- نعومة التصويب (1 = فوري، أقل = أنعم وأقل وضوحاً)
+	local AIM_PREDICT = 0.1     -- توقّع حركة اللاعب (بالثواني) عشان تصيب المتحرك
+	local AIM_WALLCHECK = true  -- ما يصوّبش على لاعب ورا حيطة
+	local AIM_TEAMCHECK = true  -- ما يصوّبش على أي لاعب معاك في نفس الفريق (التيم)
+	local AIM_DEBUG = true      -- بيكتب في الإشعار (وفي F9) بيانات الفريق بتاعتك وبتاعت اللاعب، عشان نظبط الفحص. اقفله (false) بعد ما تخلص
+	local AIM_AUTO = true       -- true = يصوّب فوراً أول ما لاعب يدخل الدايرة | false = لازم تدوس كليك يمين
+	local AIM_PARTS = {"Head", "UpperTorso", "HumanoidRootPart", "Torso"} -- الأولوية: الراس، ولو مش ظاهر الجسم
+
+	local AimRadius = 150       -- نصف قطر الدايرة بالبيكسل (بتغيّره من الخانة جنب الزر)
+	local AimConn = false
+	local AimGui, AimCircle, AimStroke, AimInput = nil, nil, nil, nil
+	local AimHighlight = nil
+	local AimLastTarget = nil
+	local AimNotifyAt = setmetatable({}, {__mode = "k"})
+	EggsMap.AimRadius = AimRadius
+
+	-- تغيير حجم الدايرة (بيتحفظ مع "حفظ الإعدادات")
+	function EggsMap.SetAimRadius(n)
+		n = tonumber(n)
+		if not n then return false end
+		AimRadius = math.clamp(math.floor(n), 20, 500)
+		EggsMap.AimRadius = AimRadius
+		if AimInput then AimInput.Text = tostring(AimRadius) end
+		if AimCircle then AimCircle.Size = UDim2.new(0, AimRadius * 2, 0, AimRadius * 2) end
+		return true
+	end
+
+	-- AIM_AUTO شغال: يصوّب على طول على اللي جوه الدايرة | غير كده: كمبيوتر بكليك يمين، موبايل تلقائي
+	local function isAiming()
+		if AIM_AUTO then return true end
+		if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then return true end
+		return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	end
+
+	local function setHighlight(char)
+		if AimHighlight then
+			pcall(function() AimHighlight:Destroy() end)
+			AimHighlight = nil
+		end
+		if char then
+			AimHighlight = Instance.new("Highlight")
+			AimHighlight.Name = "Aimbot_Target"
+			AimHighlight.Adornee = char
+			AimHighlight.FillColor = Color3.fromRGB(255, 170, 0)
+			AimHighlight.FillTransparency = 0.4
+			AimHighlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+			AimHighlight.Parent = char
+		end
+	end
+
+	local function buildCircle()
+		AimGui = Instance.new("ScreenGui")
+		AimGui.Name = "Aimbot_FOV"
+		AimGui.ResetOnSpawn = false
+		AimGui.IgnoreGuiInset = true
+		AimGui.DisplayOrder = 50
+		AimGui.Parent = ScreenGui.Parent or LocalPlayer:WaitForChild("PlayerGui")
+
+		AimCircle = Instance.new("Frame")
+		AimCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+		AimCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+		AimCircle.Size = UDim2.new(0, AimRadius * 2, 0, AimRadius * 2)
+		AimCircle.BackgroundTransparency = 1
+		AimCircle.Active = false
+		AimCircle.Parent = AimGui
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = AimCircle
+
+		AimStroke = Instance.new("UIStroke")
+		AimStroke.Thickness = 2
+		AimStroke.Color = Color3.fromRGB(255, 255, 255)
+		AimStroke.Transparency = 0.2
+		AimStroke.Parent = AimCircle
+	end
+
+	local function isVisible(cam, part, ch)
+		if not AIM_WALLCHECK then return true end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {LocalPlayer.Character, ch}
+		local origin = cam.CFrame.Position
+		return Workspace:Raycast(origin, part.Position - origin, params) == nil
+	end
+
+	-- نصف قطر الجزء بالبيكسل على الشاشة (عشان نعرف جسمه لمس الدايرة ولا لأ)
+	local function pixelRadius(cam, part, depth)
+		if depth <= 0.1 then return 0 end
+		local pxPerStud = (cam.ViewportSize.Y / 2) / (math.tan(math.rad(cam.FieldOfView) / 2) * depth)
+		return (part.Size.Magnitude / 2) * pxPerStud
+	end
+
+	-- أقرب مسافة بين حافة أي جزء من جسم اللاعب ومركز الدايرة (سالب/صفر = لمس الدايرة)
+	local function bodyEdgeDist(cam, ch, center)
+		local best = math.huge
+		for _, part in ipairs(ch:GetChildren()) do
+			if part:IsA("BasePart") then
+				local v = cam:WorldToViewportPoint(part.Position)
+				if v.Z > 0 then
+					local d = (Vector2.new(v.X, v.Y) - center).Magnitude - pixelRadius(cam, part, v.Z)
+					if d < best then best = d end
+				end
+			end
+		end
+		return best
+	end
+
+	-- لو أي جزء من جسمه لمس الدايرة: نصوّب على الراس (أو الجسم لو الراس مش ظاهر) بشرط مش ورا حيطة
+	local function pickPart(cam, ch, center, maxDist)
+		local edge = bodyEdgeDist(cam, ch, center)
+		if edge > maxDist then return nil end
+		for _, name in ipairs(AIM_PARTS) do
+			local part = ch:FindFirstChild(name)
+			if part and part:IsA("BasePart") and cam:WorldToViewportPoint(part.Position).Z > 0 and isVisible(cam, part, ch) then
+				return part, edge
+			end
+		end
+		return nil
+	end
+
+	-- ===== كشف الفريق: بيجرّب كذا طريقة مع بعض لأن كل لعبة بتحدد الفرق بشكل مختلف =====
+	local TEAM_KEYS = {"Team", "TeamName", "TeamId", "TeamID", "TeamColor", "Side", "Squad"}
+	local TEAM_IGNORE = {[""] = true, ["none"] = true, ["neutral"] = true, ["nil"] = true}
+
+	local function valueToString(v)
+		if v == nil then return nil end
+		local s = (typeof(v) == "Instance") and v.Name or tostring(v)
+		if TEAM_IGNORE[string.lower(s)] then return nil end
+		return s
+	end
+
+	-- كل "إشارات الفريق" الممكنة للاعب: اسم الإشارة -> قيمتها
+	local function teamSignals(p)
+		local s = {}
+		if not p.Neutral then
+			if p.Team then s["RobloxTeam"] = p.Team.Name end
+			s["TeamColor"] = tostring(p.TeamColor)
+		end
+		local ch = p.Character
+		local ls = p:FindFirstChild("leaderstats")
+		for _, key in ipairs(TEAM_KEYS) do
+			local v = valueToString(p:GetAttribute(key))
+			if v then s["pattr." .. key] = v end
+			if ch then
+				v = valueToString(ch:GetAttribute(key))
+				if v then s["cattr." .. key] = v end
+			end
+			local obj = p:FindFirstChild(key)
+			if obj and obj:IsA("ValueBase") then
+				v = valueToString(obj.Value)
+				if v then s["pval." .. key] = v end
+			end
+			local lobj = ls and ls:FindFirstChild(key)
+			if lobj and lobj:IsA("ValueBase") then
+				v = valueToString(lobj.Value)
+				if v then s["ls." .. key] = v end
+			end
+			local cobj = ch and ch:FindFirstChild(key)
+			if cobj and cobj:IsA("ValueBase") then
+				v = valueToString(cobj.Value)
+				if v then s["cval." .. key] = v end
+			end
+		end
+		-- بعض الألعاب بتحط شخصيات كل فريق في مجلد اسمه فيه "team"
+		if ch and ch.Parent and ch.Parent ~= Workspace and string.find(string.lower(ch.Parent.Name), "team") then
+			s["folder"] = ch.Parent.Name
+		end
+		return s
+	end
+
+	local function describeSignals(s)
+		local parts = {}
+		for k, v in pairs(s) do table.insert(parts, k .. "=" .. v) end
+		table.sort(parts)
+		return (#parts > 0) and table.concat(parts, ", ") or "-"
+	end
+
+	-- لاعب معاك في نفس الفريق؟ (أي إشارة فريق متطابقة بينكم = نفس الفريق)
+	local TeamCache = setmetatable({}, {__mode = "k"})
+	local function isTeammate(p)
+		if not AIM_TEAMCHECK then return false end
+		local c = TeamCache[p]
+		if c and tick() - c.t < 0.5 then return c.v end
+		local mine, theirs = teamSignals(LocalPlayer), teamSignals(p)
+		local same = false
+		for k, v in pairs(mine) do
+			if theirs[k] ~= nil and theirs[k] == v then
+				same = true
+				break
+			end
+		end
+		TeamCache[p] = {t = tick(), v = same}
+		return same
+	end
+
+	-- بيختار أقرب لاعب لمركز الدايرة. وأثناء التصويب بيفضل ماسك على نفس اللاعب (حتى لو خرج شوية من الدايرة)
+	local function getTarget(cam, sticky)
+		local center = cam.ViewportSize / 2
+
+		if sticky and sticky.Parent and sticky.Character and not isTeammate(sticky) then
+			local hum = sticky.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				local part = pickPart(cam, sticky.Character, center, AimRadius * 1.25)
+				if part then return sticky, part end
+			end
+		end
+
+		local best, bestPart, bestDist = nil, nil, math.huge
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer and not isTeammate(p) then
+				local ch = p.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 then
+					local part, d = pickPart(cam, ch, center, AimRadius)
+					if part and d < bestDist then best, bestPart, bestDist = p, part, d end
+				end
+			end
+		end
+		return best, bestPart
+	end
+
+	local function step(dt)
+		local cam = Workspace.CurrentCamera
+		if not cam then return end
+		local aiming = isAiming()
+		local target, part = getTarget(cam, aiming and AimLastTarget or nil)
+
+		if target ~= AimLastTarget then
+			AimLastTarget = target
+			if target and (tick() - (AimNotifyAt[target] or 0)) > 2 then
+				AimNotifyAt[target] = tick()
+				local info = ""
+				if AIM_DEBUG then
+					local mine, theirs = describeSignals(teamSignals(LocalPlayer)), describeSignals(teamSignals(target))
+					print("[Aimbot] me: " .. mine .. " | " .. target.Name .. ": " .. theirs)
+					info = "\n" .. string.sub("me[" .. mine .. "] he[" .. theirs .. "]", 1, 150)
+				end
+				pcall(function()
+					StarterGui:SetCore("SendNotification", {
+						Title = (CurrentLang == "AR") and "ايم بوت 🎯" or "Aimbot 🎯",
+						Text = ((CurrentLang == "AR") and "دخل الدايرة: " or "In the circle: ") .. target.DisplayName .. " (@" .. target.Name .. ")" .. info,
+						Duration = AIM_DEBUG and 7 or 3
+					})
+				end)
+			end
+		end
+
+		-- العلامة على اللاعب (وبتتجدد لو شخصيته اتغيرت)
+		if target then
+			if not AimHighlight or AimHighlight.Adornee ~= target.Character then setHighlight(target.Character) end
+		elseif AimHighlight then
+			setHighlight(nil)
+		end
+
+		if AimStroke then
+			AimStroke.Color = target and Color3.fromRGB(255, 60, 60) or Color3.fromRGB(255, 255, 255)
+		end
+
+		if target and part and aiming then
+			-- نتوقع مكان اللاعب بعد لحظة عشان نصيب المتحرك
+			local vel = part.AssemblyLinearVelocity
+			if vel.Magnitude > 120 then vel = vel.Unit * 120 end
+			local aimPos = part.Position + vel * AIM_PREDICT
+			local goal = CFrame.new(cam.CFrame.Position, aimPos)
+			if AIM_SMOOTH >= 1 then
+				cam.CFrame = goal -- تصويب فوري
+			else
+				-- نعومة ثابتة مهما كان الـ FPS
+				local alpha = 1 - (1 - AIM_SMOOTH) ^ (math.clamp(dt, 0, 0.1) * 60)
+				cam.CFrame = cam.CFrame:Lerp(goal, alpha)
+			end
+		end
+	end
+
+	local function stopAim()
+		if AimConn then
+			pcall(function() RunService:UnbindFromRenderStep("Adam_Aimbot") end)
+			AimConn = false
+		end
+		setHighlight(nil)
+		AimLastTarget = nil
+		if AimGui then AimGui:Destroy() AimGui = nil end
+		AimCircle, AimStroke = nil, nil
+	end
+
+	table.insert(Connections, {Disconnect = stopAim})
+
+	-- الزر (على اليمين) + خانة حجم الدايرة (على الشمال) زي صف السرعة
+	local aimBtn = createSimpleToggle(904, "ايم بوت", "Aimbot", function(enabled)
+		stopAim()
+		if not enabled then return end
+		buildCircle()
+		-- بعد تحديث كاميرا اللعبة مباشرة عشان التصويب يبقى ثابت من غير اهتزاز
+		RunService:BindToRenderStep("Adam_Aimbot", Enum.RenderPriority.Camera.Value + 1, function(dt)
+			pcall(step, dt)
+		end)
+		AimConn = true
+	end)
+	aimBtn.Size = UDim2.new(0.61, 0, 0, 32)
+	aimBtn.Position = UDim2.new(0.34, 0, 0, 904)
+
+	AimInput = Instance.new("TextBox")
+	AimInput.Size = UDim2.new(0.28, 0, 0, 32)
+	AimInput.Position = UDim2.new(0.05, 0, 0, 904)
+	AimInput.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
+	AimInput.BackgroundTransparency = 0.4
+	AimInput.Text = tostring(AimRadius)
+	AimInput.PlaceholderText = "20-500"
+	AimInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+	AimInput.TextSize = 11
+	AimInput.Font = Enum.Font.GothamBold
+	AimInput.Parent = MainFrame
+
+	local AimInputCorner = Instance.new("UICorner")
+	AimInputCorner.CornerRadius = UDim.new(0, 6)
+	AimInputCorner.Parent = AimInput
+
+	AimInput.FocusLost:Connect(function()
+		if not EggsMap.SetAimRadius(AimInput.Text) then AimInput.Text = tostring(AimRadius) end
+	end)
+end
+
+-- 18.5 🚨 كشف الهاكرز (ماب Steal a Brainrot) (Y: 824)
+-- بيراقب حركة كل اللاعبين، ولو حد عمل حاجة مستحيلة (سرعة / طيران / تيليبورت / اختراق جدران)
+-- بيتلوّن أحمر + كلمة "هاكر" فوق راسه + تنبيه ليك. بيتجاهل أدوات اللعبة الأصلية (Speed Coil / Flying Carpet / Quantum Cloner ...)
+do
+	local HD = {
+		Enabled = false,
+		Run = 0,
+		states = {},
+		marks = {},
+		PlaceId = 109983668079237, -- Steal a Brainrot
+	}
+
+	-- ⚙️ إعدادات الحساسية (عدّل الأرقام لو طلعلك إنذار غلط أو مفيش إنذار)
+	HD.CFG = {
+		Interval = 0.25,          -- كل كام ثانية بنقيس
+		SpawnGrace = 3,           -- ثواني بنتجاهل اللاعب بعد الرسبون
+		ToolGrace = 5,            -- ثواني بنفضل نعتبر الأداة شغالة بعد ما يشيلها
+		GroundSpeedNoTool = 36,   -- أقصى سرعة مشي طبيعية بدون أداة سرعة
+		GroundSpeedWithTool = 85, -- أقصى سرعة مع Speed Coil / Coil Combo / Cloak
+		SpeedSeconds = 1.5,       -- لازم السرعة تفضل عالية المدة دي
+		GroundClearance = 14,     -- تحت الارتفاع ده بنعتبره على الأرض (لفحص السرعة)
+		HoverClearance = 9,       -- فوق الارتفاع ده بنعتبره في الهوا
+		HoverMaxVY = 4,           -- سرعة رأسية صغيرة = واقف في الهوا
+		HoverSeconds = 2.0,
+		RiseVY = 22,              -- صعود مستمر
+		RiseSeconds = 1.6,
+		AirSpeed = 70,            -- سرعة أفقية عالية في الهوا
+		AirSeconds = 2.5,
+		TeleportDist = 90,        -- نقلة أكبر من كده في 0.25 ثانية = تيليبورت
+		TeleportStrikes = 2,
+		TeleportWindow = 30,
+		NoclipStrikes = 4,
+		NoclipWindow = 6,
+	}
+
+	-- كلمات أسماء الأدوات الأصلية في اللعبة (بتمنع الإنذار الغلط)
+	HD.ToolWords = {
+		speed = {"coil", "cloak", "invis", "speed", "boost"},
+		fly = {"carpet", "broom", "sleigh", "balloon", "web", "hook", "grapple", "rocket", "jet", "wing", "fly", "coil"},
+		tp = {"clon", "cape", "swap", "body", "teleport"},
+	}
+
+	HD.ReasonText = {
+		speed = {AR = "سرعة", EN = "Speed"},
+		fly = {AR = "طيران", EN = "Fly"},
+		teleport = {AR = "تيليبورت", EN = "Teleport"},
+		noclip = {AR = "اختراق جدران", EN = "Noclip"},
+	}
+
+	local clock = time or os.clock
+
+	function HD.newState()
+		return {
+			char = nil, lastPos = nil, lastT = 0, spawnT = 0,
+			tool = {speed = -1e9, fly = -1e9, tp = -1e9},
+			speedAcc = 0, hoverAcc = 0, riseAcc = 0, airAcc = 0,
+			tpEv = {}, ncEv = {},
+			reasons = {}, order = {}, flagged = false,
+		}
+	end
+
+	function HD.zeroAcc(st)
+		st.speedAcc, st.hoverAcc, st.riseAcc, st.airAcc = 0, 0, 0, 0
+	end
+
+	-- 🧠 قلب الكشف: بياخد قياسات الحركة ويرجّع أسباب الاشتباه (دالة نقية بتتجرّب لوحدها)
+	-- s = {dt, horiz, vy, dist, clearance, wall}
+	function HD.analyze(st, s, now)
+		local C = HD.CFG
+		local out = {}
+		local dt = s.dt
+		local function recent(kind) return (now - st.tool[kind]) <= C.ToolGrace end
+		local hasSpeed, hasFly, hasTp = recent("speed"), recent("fly"), recent("tp")
+
+		local function count(list, window)
+			local n = 0
+			for i = #list, 1, -1 do
+				if now - list[i] > window then table.remove(list, i) else n = n + 1 end
+			end
+			return n
+		end
+
+		-- تيليبورت
+		if s.dist >= C.TeleportDist then
+			HD.zeroAcc(st)
+			if not hasTp then st.tpEv[#st.tpEv + 1] = now end
+			if count(st.tpEv, C.TeleportWindow) >= C.TeleportStrikes then out[#out + 1] = "teleport" end
+			return out
+		end
+		if count(st.tpEv, C.TeleportWindow) >= C.TeleportStrikes then out[#out + 1] = "teleport" end
+
+		local function bump(key, cond)
+			if cond then st[key] = st[key] + dt else st[key] = math.max(0, st[key] - dt * 1.5) end
+			return st[key]
+		end
+
+		local inAir = s.clearance > C.HoverClearance
+
+		-- سرعة على الأرض
+		local limit = hasSpeed and C.GroundSpeedWithTool or C.GroundSpeedNoTool
+		if bump("speedAcc", s.clearance <= C.GroundClearance and s.horiz > limit) >= C.SpeedSeconds then
+			out[#out + 1] = "speed"
+		end
+		-- وقوف ثابت في الهوا
+		if bump("hoverAcc", inAir and (not hasFly) and math.abs(s.vy) < C.HoverMaxVY) >= C.HoverSeconds then
+			out[#out + 1] = "fly"
+		end
+		-- صعود مستمر
+		if bump("riseAcc", (not hasFly) and s.vy > C.RiseVY) >= C.RiseSeconds then
+			out[#out + 1] = "fly"
+		end
+		-- سرعة عالية في الهوا
+		if bump("airAcc", inAir and (not hasFly) and s.horiz > C.AirSpeed) >= C.AirSeconds then
+			out[#out + 1] = "fly"
+		end
+		-- اختراق جدران
+		if s.wall and not hasTp then st.ncEv[#st.ncEv + 1] = now end
+		if count(st.ncEv, C.NoclipWindow) >= C.NoclipStrikes then out[#out + 1] = "noclip" end
+
+		return out
+	end
+
+	function HD.notify(title, text, dur)
+		pcall(function()
+			StarterGui:SetCore("SendNotification", {Title = title, Text = text, Duration = dur or 6})
+		end)
+	end
+
+	function HD.reasonsString(st)
+		local t = {}
+		for _, r in ipairs(st.order) do
+			t[#t + 1] = HD.ReasonText[r][CurrentLang] or HD.ReasonText[r].AR
+		end
+		return table.concat(t, " + ")
+	end
+
+	function HD.clearMark(plr)
+		local m = HD.marks[plr]
+		if m then
+			pcall(function() if m.hl then m.hl:Destroy() end end)
+			pcall(function() if m.gui then m.gui:Destroy() end end)
+			HD.marks[plr] = nil
+		end
+	end
+
+	-- 🔴 تلوين اللاعب بالأحمر + علامة "هاكر" فوق راسه (بتتجدد لوحدها بعد الرسبون)
+	function HD.refreshMark(plr, st)
+		local char = plr.Character
+		if not char then return end
+		local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
+		if not head then return end
+		local m = HD.marks[plr]
+		if m and (m.char ~= char or not m.hl or not m.hl.Parent or not m.gui or not m.gui.Parent) then
+			HD.clearMark(plr)
+			m = nil
+		end
+		if not m then
+			m = {char = char}
+			local ok = pcall(function()
+				local hl = Instance.new("Highlight")
+				hl.Name = "Hacker_Flag"
+				hl.Adornee = char
+				hl.FillColor = Color3.fromRGB(255, 0, 0)
+				hl.FillTransparency = 0.2
+				hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+				hl.OutlineTransparency = 0
+				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				hl.Parent = char
+				m.hl = hl
+
+				local gui = Instance.new("BillboardGui")
+				gui.Name = "Hacker_Tag"
+				gui.Adornee = head
+				gui.AlwaysOnTop = true
+				gui.Size = UDim2.new(0, 200, 0, 50)
+				gui.StudsOffset = Vector3.new(0, 3.4, 0)
+				gui.Parent = head
+				m.gui = gui
+
+				local lbl = Instance.new("TextLabel")
+				lbl.BackgroundTransparency = 1
+				lbl.Size = UDim2.new(1, 0, 1, 0)
+				lbl.Font = Enum.Font.GothamBlack
+				lbl.TextSize = 16
+				lbl.TextColor3 = Color3.fromRGB(255, 40, 40)
+				lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+				lbl.TextStrokeTransparency = 0
+				lbl.Parent = gui
+				m.lbl = lbl
+			end)
+			if not ok then
+				pcall(function() if m.hl then m.hl:Destroy() end end)
+				pcall(function() if m.gui then m.gui:Destroy() end end)
+				return
+			end
+			HD.marks[plr] = m
+		end
+		m.pulse = not m.pulse
+		pcall(function()
+			m.hl.FillTransparency = m.pulse and 0.15 or 0.5
+			local head1 = (CurrentLang == "AR") and "⚠️ هاكر! ⚠️" or "⚠️ HACKER! ⚠️"
+			m.lbl.Text = head1 .. "\n" .. HD.reasonsString(st)
+		end)
+	end
+
+	function HD.flag(plr, st, reason)
+		if st.reasons[reason] then return end
+		st.reasons[reason] = true
+		st.order[#st.order + 1] = reason
+		st.flagged = true
+		HD.refreshMark(plr, st)
+		local why = HD.reasonsString(st)
+		local who = plr.DisplayName .. " (@" .. plr.Name .. ")"
+		if CurrentLang == "AR" then
+			HD.notify("🚨 تحذير: هاكر!", who .. " بيستخدم هاك! السبب: " .. why, 7)
+		else
+			HD.notify("🚨 Warning: Hacker!", who .. " is hacking! Reason: " .. why, 7)
+		end
+		warn("[Hacker Detector] " .. who .. " -> " .. why)
+	end
+
+	function HD.scanTools(st, char, now)
+		for _, ch in ipairs(char:GetChildren()) do
+			local n = string.lower(ch.Name)
+			for kind, words in pairs(HD.ToolWords) do
+				for _, w in ipairs(words) do
+					if string.find(n, w, 1, true) then
+						st.tool[kind] = now
+						break
+					end
+				end
+			end
+		end
+	end
+
+	function HD.rayParams()
+		local ignore = {}
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p.Character then ignore[#ignore + 1] = p.Character end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = ignore
+		pcall(function() params.IgnoreWater = true end)
+		pcall(function() params.RespectCanCollide = true end)
+		return params
+	end
+
+	function HD.step(plr, now, params)
+		local st = HD.states[plr]
+		if not st then
+			st = HD.newState()
+			HD.states[plr] = st
+		end
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not (char and hum and hrp) or hum.Health <= 0 then
+			st.char = nil
+			st.lastPos = nil
+			return
+		end
+		local pos = hrp.Position
+		if pos.X ~= pos.X or pos.Y ~= pos.Y or pos.Z ~= pos.Z then return end
+
+		HD.scanTools(st, char, now)
+
+		if st.char ~= char then -- حياة جديدة (دخول أو رسبون)
+			st.char = char
+			st.spawnT = now
+			st.lastPos, st.lastT = pos, now
+			HD.zeroAcc(st)
+			st.tpEv, st.ncEv = {}, {}
+			if st.flagged then HD.refreshMark(plr, st) end
+			return
+		end
+
+		local lastPos, lastT = st.lastPos, st.lastT
+		st.lastPos, st.lastT = pos, now
+		if st.flagged then HD.refreshMark(plr, st) end
+
+		local dt = now - lastT
+		if dt <= 0 or dt > 1.2 then HD.zeroAcc(st) return end
+		if now - st.spawnT < HD.CFG.SpawnGrace then return end
+		if hum.Sit or hum.SeatPart or hum.PlatformStand then HD.zeroAcc(st) return end
+
+		local delta = pos - lastPos
+		local dist = delta.Magnitude
+		local horiz = Vector3.new(delta.X, 0, delta.Z).Magnitude / dt
+		local vy = delta.Y / dt
+
+		-- الارتفاع عن الأرض
+		local clearance = 250
+		local g = Workspace:Raycast(pos, Vector3.new(0, -250, 0), params)
+		if g then clearance = pos.Y - g.Position.Y end
+
+		-- عدّى من جوه جدار؟
+		local wall = false
+		if dist >= 2 and dist < HD.CFG.TeleportDist then
+			local r = Workspace:Raycast(lastPos, delta, params)
+			if r and r.Instance and r.Instance.CanCollide then
+				local sz = r.Instance.Size
+				if sz.X + sz.Y + sz.Z > 6 then wall = true end
+			end
+		end
+
+		local res = HD.analyze(st, {dt = dt, horiz = horiz, vy = vy, dist = dist, clearance = clearance, wall = wall}, now)
+		for _, reason in ipairs(res) do
+			HD.flag(plr, st, reason)
+		end
+	end
+
+	function HD.stop()
+		HD.Enabled = false
+		HD.Run = HD.Run + 1
+		if HD.RemConn then pcall(function() HD.RemConn:Disconnect() end) HD.RemConn = nil end
+		for plr in pairs(HD.marks) do HD.clearMark(plr) end
+		HD.marks = {}
+		HD.states = {}
+	end
+
+	function HD.start()
+		HD.stop()
+		HD.Enabled = true
+		local run = HD.Run
+		HD.RemConn = Players.PlayerRemoving:Connect(function(plr)
+			HD.clearMark(plr)
+			HD.states[plr] = nil
+		end)
+		task.spawn(function()
+			while HD.Enabled and HD.Run == run do
+				local now = clock()
+				local params = HD.rayParams()
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= LocalPlayer then
+						pcall(HD.step, plr, now, params)
+					end
+				end
+				task.wait(HD.CFG.Interval)
+			end
+		end)
+	end
+
+	function HD.isBrainrotMap()
+		if game.PlaceId == HD.PlaceId then return true end
+		local ok, info = pcall(function()
+			return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+		end)
+		if ok and type(info) == "table" and type(info.Name) == "string" then
+			return string.find(string.lower(info.Name), "brainrot", 1, true) ~= nil
+		end
+		return false
+	end
+
+	-- نصوص العلامات تتحدث لما اللغة تتغير
+	table.insert(UIUpdaters, function()
+		for plr, st in pairs(HD.states) do
+			if st.flagged then HD.refreshMark(plr, st) end
+		end
+	end)
+
+	-- يتقفل تلقائي لما السكربت يتقفل (CleanScript)
+	table.insert(Connections, {Disconnect = HD.stop})
+
+	createSimpleToggle(824, "🚨 كشف الهاكرز (Steal a Brainrot)", "🚨 Hack Detector (Brainrot)", function(enabled)
+		HD.stop()
+		if not enabled then return end
+		HD.start()
+		task.spawn(function()
+			if HD.isBrainrotMap() then
+				if CurrentLang == "AR" then
+					HD.notify("🚨 كشف الهاكرز شغّال", "بيراقب كل اللاعبين. أي هاكر هيتلوّن أحمر ويظهرلك تحذير.", 5)
+				else
+					HD.notify("🚨 Hack Detector ON", "Watching all players. Hackers turn red with a warning.", 5)
+				end
+			else
+				if CurrentLang == "AR" then
+					HD.notify("⚠️ انتباه", "الماب دي مش Steal a Brainrot، الكشف متظبط للماب دي وممكن يطلع إنذارات غلط.", 7)
+				else
+					HD.notify("⚠️ Notice", "This isn't Steal a Brainrot. Detection is tuned for that map and may give false alarms.", 7)
+				end
+			end
+		end)
+	end)
+
+	EggsMap.HackerDetect = HD
+end
+
 -- 19. عرض FPS / Ping (Y: 744) + حفظ الإعدادات (Y: 784)
 EggsMap.ShowStats = true
 EggsMap.SettingsFile = "AdamScript_Settings.json"
@@ -4267,6 +5221,12 @@ do
 	function EggsMap.SaveSettings()
 		if typeof(writefile) ~= "function" then return false end
 		local c = CurrentThemeColor
+		-- الأزرار المفعّلة دلوقتي (بتتفعّل تلقائياً عند التشغيل الجاي)
+		local onToggles = {}
+		for key, tg in pairs(EggsMap.Toggles or {}) do
+			local okg, val = pcall(tg.get)
+			if okg and val == true then onToggles[key] = true end
+		end
 		local data = {
 			v = 1,
 			lang = CurrentLang,
@@ -4275,6 +5235,9 @@ do
 			fly = FlySpeedVal,
 			hop = HopThreshold,
 			stats = EggsMap.ShowStats == true,
+			platformKey = EggsMap.PlatformKeyName,
+			aimRadius = EggsMap.AimRadius,
+			toggles = onToggles,
 		}
 		return (pcall(function()
 			writefile(EggsMap.SettingsFile, HttpService:JSONEncode(data))
@@ -4302,6 +5265,17 @@ do
 			ServerHopInput.Text = tostring(HopThreshold)
 		end
 		if type(data.stats) == "boolean" then EggsMap.ShowStats = data.stats end
+		if type(data.platformKey) == "string" then EggsMap.SetPlatformKey(data.platformKey) end
+		if type(data.aimRadius) == "number" then EggsMap.SetAimRadius(data.aimRadius) end
+		if type(data.toggles) == "table" then
+			task.spawn(function()
+				task.wait(1.5) -- نستنى الواجهة والشخصية يجهزوا
+				for key, on in pairs(data.toggles) do
+					local tg = EggsMap.Toggles and EggsMap.Toggles[key]
+					if on == true and tg then pcall(tg.set, true) end
+				end
+			end)
+		end
 		if type(data.theme) == "table" and type(data.theme[1]) == "number" and type(data.theme[2]) == "number" and type(data.theme[3]) == "number" then
 			pcall(ApplyThemeColor, Color3.fromRGB(
 				math.clamp(math.floor(data.theme[1]), 0, 255),
@@ -4318,10 +5292,10 @@ do
 
 end
 
--- 17. Region / Country Label (Y: 824)
+-- 17. Region / Country Label (Y: 944)
 CountryLabelRef = Instance.new("TextLabel")
 CountryLabelRef.Size = UDim2.new(0.9, 0, 0, 28)
-CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 824)
+CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 944)
 CountryLabelRef.BackgroundTransparency = 1
 CountryLabelRef.Text = Translations[CurrentLang].CountryLoading
 CountryLabelRef.TextColor3 = Color3.fromRGB(0, 210, 255)
@@ -4346,10 +5320,10 @@ task.spawn(function()
 	end
 end)
 
--- 18. Footer Label (Y: 860)
+-- 18. Footer Label (Y: 980)
 FooterLabelRef = Instance.new("TextLabel")
 FooterLabelRef.Size = UDim2.new(0.9, 0, 0, 24)
-FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 860)
+FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 980)
 FooterLabelRef.BackgroundTransparency = EggsMap.BtnAlpha
 FooterLabelRef.Text = Translations[CurrentLang].Footer
 FooterLabelRef.TextColor3 = Color3.fromRGB(130, 140, 160)
@@ -4433,7 +5407,7 @@ pcall(function()
 	-- ===== 1) تبويبات (Tabs) + تمرير: الواجهة بقت قصيرة وتناسب الهاتف والكمبيوتر =====
 	local TAB_ORDER = {
 		{64, 104, 144, 184, 224, 344},       -- 🏃 الحركة
-		{264, 304, 704, 744},                 -- 👁 الرؤية
+		{264, 304, 704, 864, 904, 744, 824},                 -- 👁 الرؤية
 		{464, 504, 544},                      -- 🧭 التنقل
 		{424, 384, 664, 584, 624, 784},       -- 🚀 المزيد
 	}
@@ -4473,7 +5447,7 @@ pcall(function()
 	for _, ch in ipairs(MainFrame:GetChildren()) do
 		if ch:IsA("GuiObject") and ch ~= scroll and not skip[ch] and ch.Position.Y.Scale == 0 then
 			local y = ch.Position.Y.Offset
-			if y >= 800 then
+			if y >= 930 then
 				table.insert(footers, ch)
 			elseif y >= 60 then
 				byY[y] = byY[y] or {}
