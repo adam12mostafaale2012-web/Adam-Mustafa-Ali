@@ -160,8 +160,9 @@ local Translations = {
 15. ⚙️ نظام الصيانة الحية: نظام حماية وإغلاق فوري يدار بواسطة المهندس أدم.
 16. 🚨 كشف الهاكرز (Steal a Brainrot): بيلوّن أي هاكر أحمر ويكتب فوقه "هاكر" مع تحذير (سرعة / طيران / تيليبورت / اختراق جدران).
 17. 🪙 جمع الكوينز تلقائياً (MM2): ما بيعملش حاجة في اللوبي، وبيبدأ لما الجولة تبدأ والكوينز تظهر، ويقف لو مت أو الحقيبة اتملت ويكمل في الجولة الجاية.
-18. 🎯 ايم بوت: دايرة على الشاشة بتتحكم في حجمها من الخانة جنب الزر (20-500)، أول ما أي جزء من جسم لاعب يلمس الدايرة بيتعلّم بالبرتقالي والكاميرا بتتصوّب على راسه فوراً مع توقّع حركته (ومش بيصوّب على اللي معاك في نفس الفريق). ولو اللعبة كل ضد كل فعّل زرار "كل ضد كل (FFA)" (أو بيكتشفها تلقائياً).
+18. 🎯 ايم بوت: دايرة على الشاشة بتتحكم في حجمها من الخانة جنب الزر (20-500)، أول ما أي جزء من جسم لاعب يلمس الدايرة بيتعلّم بالبرتقالي والكاميرا بتتصوّب على راسه فوراً مع توقّع حركته (ومش بيصوّب على اللي معاك في نفس الفريق). ولو اللعبة كل ضد كل فعّل زرار "كل ضد كل (FFA)" (أو بيكتشفها تلقائياً). زرار [ E ] جنب الإيم بوت بتدوس عليه وبعدين أي زرار تاني عشان تغيّر مفتاح التشغيل/الإيقاف.
 19. 💾 حفظ الإعدادات: بيحفظ كمان الأزرار المفعّلة (سرعة، طيران، منصة، ايم بوت...)، وبتتفعّل لوحدها لما تشغّل السكربت تاني.
+20. ⌨️ مفتاح القائمة: دوس على زرار "مفتاح فتح/غلق القائمة" وبعدين أي زرار تاني عشان تغيّره (الافتراضي LeftControl).
 ]],
 		Country = "الموقع: ",
 		CountryLoading = "الموقع: جاري التحميل...",
@@ -227,8 +228,9 @@ local Translations = {
 15. ⚙️ Instant Maintenance System: Safety system managed by Developer Adam.
 16. 🚨 Hack Detector (Steal a Brainrot): Marks hackers in red with a HACKER tag + warning (speed / fly / teleport / noclip).
 17. 🪙 MM2 Auto Coin Collect: Idle in the lobby, starts when a round begins and coins appear, stops if you die or the bag is full, resumes next round.
-18. 🎯 Aimbot: An on-screen circle whose size you set in the box next to the button (20-500). The moment any part of a player's body touches it they get marked in orange, and the camera snaps to their head instantly with movement prediction (and ignores your teammates). In free-for-all games enable the "Aimbot FFA Mode" toggle (it also auto-detects it).
+18. 🎯 Aimbot: An on-screen circle whose size you set in the box next to the button (20-500). The moment any part of a player's body touches it they get marked in orange, and the camera snaps to their head instantly with movement prediction (and ignores your teammates). In free-for-all games enable the "Aimbot FFA Mode" toggle (it also auto-detects it). Click the [ E ] button next to it, then press any key, to change the on/off hotkey.
 19. 💾 Save Settings: Also saves which toggles are ON (speed, fly, platform, aimbot...) and re-enables them automatically next time you run the script.
+20. ⌨️ Menu key: Click the "Menu open/close key" button, then press any key to change it (default LeftControl).
 ]],
 		Country = "Region: ",
 		CountryLoading = "Region: Syncing...",
@@ -3261,6 +3263,7 @@ end)
 
 PlatformKeyBtn.MouseButton1Click:Connect(function()
 	PlatformKeyListening = true
+	EggsMap.KeyListenUntil = tick() + 8
 	PlatformKeyBtn.Text = "[ ... ]"
 end)
 
@@ -3269,6 +3272,7 @@ table.insert(Connections, UserInputService.InputBegan:Connect(function(input, ga
 	if PlatformKeyListening then
 		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
 			PlatformKeyListening = false
+			EggsMap.KeyListenUntil = tick() + 0.15
 			if input.KeyCode == Enum.KeyCode.Escape then
 				EggsMap.SetPlatformKey(EggsMap.PlatformKeyName) -- إلغاء: نرجّع المفتاح القديم
 			else
@@ -3277,7 +3281,7 @@ table.insert(Connections, UserInputService.InputBegan:Connect(function(input, ga
 		end
 		return
 	end
-	if gameProcessed then return end
+	if gameProcessed or tick() < (EggsMap.KeyListenUntil or 0) then return end
 	if input.KeyCode.Name == EggsMap.PlatformKeyName then
 		updatePlatformState(not PlatformEnabled)
 	end
@@ -4694,11 +4698,11 @@ do
 		end)
 		AimConn = true
 	end)
-	aimBtn.Size = UDim2.new(0.61, 0, 0, 32)
-	aimBtn.Position = UDim2.new(0.34, 0, 0, 904)
+	aimBtn.Size = UDim2.new(0.49, 0, 0, 32)
+	aimBtn.Position = UDim2.new(0.46, 0, 0, 904)
 
 	AimInput = Instance.new("TextBox")
-	AimInput.Size = UDim2.new(0.28, 0, 0, 32)
+	AimInput.Size = UDim2.new(0.20, 0, 0, 32)
 	AimInput.Position = UDim2.new(0.05, 0, 0, 904)
 	AimInput.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
 	AimInput.BackgroundTransparency = 0.4
@@ -4717,11 +4721,131 @@ do
 		if not EggsMap.SetAimRadius(AimInput.Text) then AimInput.Text = tostring(AimRadius) end
 	end)
 
+	-- ===== مفتاح الإيم بوت (زي مفتاح المنصة): دوس على [ E ] وبعدين أي زرار تاني عشان تغيّره (Esc للإلغاء) =====
+	EggsMap.AimKeyName = "E"
+	local AimKeyListening = false
+
+	local AimKeyBtn = Instance.new("TextButton")
+	AimKeyBtn.Size = UDim2.new(0.17, 0, 0, 32)
+	AimKeyBtn.Position = UDim2.new(0.27, 0, 0, 904)
+	AimKeyBtn.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
+	AimKeyBtn.BackgroundTransparency = 0.4
+	AimKeyBtn.Text = "[ E ]"
+	AimKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	AimKeyBtn.TextSize = 10
+	AimKeyBtn.TextScaled = true
+	AimKeyBtn.Font = Enum.Font.GothamBold
+	AimKeyBtn.Parent = MainFrame
+
+	local AimKeyCorner = Instance.new("UICorner")
+	AimKeyCorner.CornerRadius = UDim.new(0, 6)
+	AimKeyCorner.Parent = AimKeyBtn
+
+	local AimKeyLimit = Instance.new("UITextSizeConstraint")
+	AimKeyLimit.MaxTextSize = 10
+	AimKeyLimit.MinTextSize = 6
+	AimKeyLimit.Parent = AimKeyBtn
+
+	function EggsMap.SetAimKey(name)
+		local ok, kc = pcall(function() return Enum.KeyCode[name] end)
+		if not ok or not kc or kc == Enum.KeyCode.Unknown then return false end
+		EggsMap.AimKeyName = name
+		AimKeyBtn.Text = "[ " .. name .. " ]"
+		return true
+	end
+
+	AimKeyBtn.MouseButton1Click:Connect(function()
+		AimKeyListening = true
+		EggsMap.KeyListenUntil = tick() + 8
+		AimKeyBtn.Text = "[ ... ]"
+	end)
+
+	table.insert(Connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		-- وضع الاختيار: أول زرار كيبورد بتدوسه بيبقى مفتاح الإيم بوت
+		if AimKeyListening then
+			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+				AimKeyListening = false
+				EggsMap.KeyListenUntil = tick() + 0.15
+				if input.KeyCode == Enum.KeyCode.Escape then
+					EggsMap.SetAimKey(EggsMap.AimKeyName) -- إلغاء: نرجّع المفتاح القديم
+				else
+					EggsMap.SetAimKey(input.KeyCode.Name)
+				end
+			end
+			return
+		end
+		if gameProcessed or tick() < (EggsMap.KeyListenUntil or 0) then return end
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == EggsMap.AimKeyName then
+			-- تشغيل/إيقاف الإيم بوت بالمفتاح
+			local tg = EggsMap.Toggles and EggsMap.Toggles["Aimbot"]
+			if tg then tg.set(not tg.get()) end
+		end
+	end))
+
 	-- زرار "كل ضد كل": لو اللعبة FPS كل واحد ضد التاني وفحص الفريق مش مظبوط، فعّله وهيصوّب على الكل
 	createSimpleToggle(944, "كل ضد كل (FFA) - ايم بوت", "Aimbot FFA Mode", function(enabled)
 		AimFFAMode = enabled
 		TeamState.t = 0
 	end)
+end
+
+-- 16.85 مفتاح فتح/غلق القائمة (Y: 984) - دوس على الزر وبعدين أي زرار تاني عشان تغيّر المفتاح (الافتراضي LeftControl)
+do
+	EggsMap.MenuKeyName = "LeftControl"
+	local MenuKeyListening = false
+
+	local menuKeyBtn = Instance.new("TextButton")
+	menuKeyBtn.Size = UDim2.new(0.9, 0, 0, 32)
+	menuKeyBtn.Position = UDim2.new(0.05, 0, 0, 984)
+	menuKeyBtn.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
+	menuKeyBtn.BackgroundTransparency = 0.4
+	menuKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	menuKeyBtn.TextSize = 11
+	menuKeyBtn.Font = Enum.Font.GothamBold
+	menuKeyBtn.TextTruncate = Enum.TextTruncate.AtEnd
+	menuKeyBtn.Parent = MainFrame
+
+	local menuKeyCorner = Instance.new("UICorner")
+	menuKeyCorner.CornerRadius = UDim.new(0, 6)
+	menuKeyCorner.Parent = menuKeyBtn
+
+	local function refreshText()
+		if MenuKeyListening then
+			menuKeyBtn.Text = (CurrentLang == "AR") and "دوس أي زرار... (Esc للإلغاء)" or "Press any key... (Esc to cancel)"
+		elseif CurrentLang == "AR" then
+			menuKeyBtn.Text = "⌨️ مفتاح فتح/غلق القائمة: [ " .. EggsMap.MenuKeyName .. " ]"
+		else
+			menuKeyBtn.Text = "⌨️ Menu open/close key: [ " .. EggsMap.MenuKeyName .. " ]"
+		end
+	end
+	refreshText()
+	table.insert(UIUpdaters, refreshText)
+
+	function EggsMap.SetMenuKey(name)
+		local ok, kc = pcall(function() return Enum.KeyCode[name] end)
+		if not ok or not kc or kc == Enum.KeyCode.Unknown then return false end
+		EggsMap.MenuKeyName = name
+		refreshText()
+		return true
+	end
+
+	menuKeyBtn.MouseButton1Click:Connect(function()
+		MenuKeyListening = true
+		EggsMap.KeyListenUntil = tick() + 8
+		refreshText()
+	end)
+
+	table.insert(Connections, UserInputService.InputBegan:Connect(function(input)
+		if not MenuKeyListening then return end
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+			MenuKeyListening = false
+			EggsMap.KeyListenUntil = tick() + 0.15
+			if input.KeyCode ~= Enum.KeyCode.Escape then
+				EggsMap.SetMenuKey(input.KeyCode.Name)
+			end
+			refreshText()
+		end
+	end))
 end
 
 -- 18.5 🚨 كشف الهاكرز (ماب Steal a Brainrot) (Y: 824)
@@ -5268,6 +5392,8 @@ do
 			stats = EggsMap.ShowStats == true,
 			platformKey = EggsMap.PlatformKeyName,
 			aimRadius = EggsMap.AimRadius,
+			aimKey = EggsMap.AimKeyName,
+			menuKey = EggsMap.MenuKeyName,
 			toggles = onToggles,
 		}
 		return (pcall(function()
@@ -5298,6 +5424,8 @@ do
 		if type(data.stats) == "boolean" then EggsMap.ShowStats = data.stats end
 		if type(data.platformKey) == "string" then EggsMap.SetPlatformKey(data.platformKey) end
 		if type(data.aimRadius) == "number" then EggsMap.SetAimRadius(data.aimRadius) end
+		if type(data.aimKey) == "string" and EggsMap.SetAimKey then EggsMap.SetAimKey(data.aimKey) end
+		if type(data.menuKey) == "string" and EggsMap.SetMenuKey then EggsMap.SetMenuKey(data.menuKey) end
 		if type(data.toggles) == "table" then
 			task.spawn(function()
 				-- نستنى تختار نوع الجهاز (كمبيوتر / هاتف) ويخلص الإنترو، وبعدها بس نفعّل الأزرار المحفوظة
@@ -5327,10 +5455,10 @@ do
 
 end
 
--- 17. Region / Country Label (Y: 984)
+-- 17. Region / Country Label (Y: 1024)
 CountryLabelRef = Instance.new("TextLabel")
 CountryLabelRef.Size = UDim2.new(0.9, 0, 0, 28)
-CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 984)
+CountryLabelRef.Position = UDim2.new(0.05, 0, 0, 1024)
 CountryLabelRef.BackgroundTransparency = 1
 CountryLabelRef.Text = Translations[CurrentLang].CountryLoading
 CountryLabelRef.TextColor3 = Color3.fromRGB(0, 210, 255)
@@ -5355,10 +5483,10 @@ task.spawn(function()
 	end
 end)
 
--- 18. Footer Label (Y: 1020)
+-- 18. Footer Label (Y: 1060)
 FooterLabelRef = Instance.new("TextLabel")
 FooterLabelRef.Size = UDim2.new(0.9, 0, 0, 24)
-FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 1020)
+FooterLabelRef.Position = UDim2.new(0.05, 0, 0, 1060)
 FooterLabelRef.BackgroundTransparency = EggsMap.BtnAlpha
 FooterLabelRef.Text = Translations[CurrentLang].Footer
 FooterLabelRef.TextColor3 = Color3.fromRGB(130, 140, 160)
@@ -5371,8 +5499,8 @@ FooterLabelRef.Parent = MainFrame
 pcall(EggsMap.LoadSettings)
 
 table.insert(Connections, UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then return end
-	if input.KeyCode == Enum.KeyCode.LeftControl then
+	if gameProcessed or tick() < (EggsMap.KeyListenUntil or 0) then return end
+	if input.KeyCode.Name == (EggsMap.MenuKeyName or "LeftControl") then
 		MainFrame.Visible = not MainFrame.Visible
 	end
 end))
@@ -5442,7 +5570,7 @@ pcall(function()
 	-- ===== 1) تبويبات (Tabs) + تمرير: الواجهة بقت قصيرة وتناسب الهاتف والكمبيوتر =====
 	local TAB_ORDER = {
 		{64, 104, 144, 184, 224, 344},       -- 🏃 الحركة
-		{264, 304, 704, 864, 904, 944, 744, 824},                 -- 👁 الرؤية
+		{264, 304, 704, 864, 904, 944, 984, 744, 824},                 -- 👁 الرؤية
 		{464, 504, 544},                      -- 🧭 التنقل
 		{424, 384, 664, 584, 624, 784},       -- 🚀 المزيد
 	}
@@ -5482,7 +5610,7 @@ pcall(function()
 	for _, ch in ipairs(MainFrame:GetChildren()) do
 		if ch:IsA("GuiObject") and ch ~= scroll and not skip[ch] and ch.Position.Y.Scale == 0 then
 			local y = ch.Position.Y.Offset
-			if y >= 970 then
+			if y >= 1010 then
 				table.insert(footers, ch)
 			elseif y >= 60 then
 				byY[y] = byY[y] or {}
