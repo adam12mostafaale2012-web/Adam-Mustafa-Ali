@@ -143,7 +143,7 @@ local Translations = {
 
 📜 قائمة بكل ما يحتوي عليه السكربت منذ إنشائه:
 ---------------------------------------------
-1. 🏃 زيادة السرعة الخارقة: التحكم الكامل في سرعة المشي من (1 إلى 200).
+1. 🏃 زيادة السرعة الخارقة: التحكم الكامل في سرعة المشي من (1 إلى 500).
 2. 🦅 الطيران الحر (Flight): طيران احترافي سلس مع التحكم بالسرعة والأبعاد.
 3. 👻 اختراق الجدران (Noclip): المرور من خلال المباني والألواح بسهولة.
 4. 🏗️ منصة الارتكاز (Quantum Platform): إنشاء أرضية نيون تحتك (المفتاح الافتراضي F، دوس على [ F ] وبعدين أي زرار تاني عشان تغيّره).
@@ -211,7 +211,7 @@ local Translations = {
 
 📜 LIST OF ALL INTEGRATED FEATURES:
 ---------------------------------------------
-1. 🏃 Walk Speed Boost: Custom speed adjustment (1 to 200).
+1. 🏃 Walk Speed Boost: Custom speed adjustment (1 to 500).
 2. 🦅 Free Flight Glider: Smooth flight matrix with custom speed control.
 3. 👻 Wall Noclip: Walk directly through walls and obstacles.
 4. 🏗️ Quantum Platform: Creates a neon platform below player (default hotkey F, click [ F ] then press any key to change it).
@@ -2308,7 +2308,7 @@ SpeedInput.Position = UDim2.new(0.05, 0, 0, 64)
 SpeedInput.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
 SpeedInput.BackgroundTransparency = 0.4
 SpeedInput.Text = "50"
-SpeedInput.PlaceholderText = "1-200"
+SpeedInput.PlaceholderText = "1-500"
 SpeedInput.TextColor3 = Color3.fromRGB(255, 255, 255)
 SpeedInput.TextSize = 11
 SpeedInput.Font = Enum.Font.GothamBold
@@ -2344,7 +2344,7 @@ table.insert(UIUpdaters, updateSpeedUI)
 
 SpeedInput.FocusLost:Connect(function()
 	local num = tonumber(SpeedInput.Text)
-	if num then WalkSpeedVal = math.clamp(math.floor(num), 1, 200) SpeedInput.Text = tostring(WalkSpeedVal)
+	if num then WalkSpeedVal = math.clamp(math.floor(num), 1, 500) SpeedInput.Text = tostring(WalkSpeedVal)
 	else SpeedInput.Text = tostring(WalkSpeedVal) end
 	updateSpeedUI()
 end)
@@ -4998,7 +4998,7 @@ do
 		if not ok or type(data) ~= "table" then return end
 
 		if type(data.walk) == "number" then
-			WalkSpeedVal = math.clamp(math.floor(data.walk), 1, 200)
+			WalkSpeedVal = math.clamp(math.floor(data.walk), 1, 500)
 			SpeedInput.Text = tostring(WalkSpeedVal)
 		end
 		if type(data.fly) == "number" then
