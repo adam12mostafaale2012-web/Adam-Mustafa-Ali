@@ -1682,15 +1682,37 @@ function EggsMap.InTopContainer(d)
 	return ok and res == true
 end
 
--- خط تتبع = Beam بين شخصيتين (لاعب ← لاعب) أو Beam/Line موضوع في واجهات السكربت
+-- خط التتبع ممكن يكون Beam أو Adornment أو Part رفيع أو Frame رفيع. الأسامي (BillboardGui) مش بنلمسها
+function EggsMap.IsYellow(c)
+	return c.R > 0.75 and c.G > 0.75 and c.B < 0.45
+end
+
 function EggsMap.IsEspLine(d)
 	if d:IsA("Beam") then
 		if EggsMap.InTopContainer(d) then return true end
+		local k = d.Color.Keypoints[1]
+		if k and EggsMap.IsYellow(k.Value) then return true end
 		local c0 = d.Attachment0 and EggsMap.CharOf(d.Attachment0)
 		local c1 = d.Attachment1 and EggsMap.CharOf(d.Attachment1)
-		return (c0 and c1) and true or false
+		if c0 and c1 then return true end
+		local mine = LocalPlayer.Character
+		return mine ~= nil and c0 ~= c1 and (c0 == mine or c1 == mine)
 	elseif d:IsA("LineHandleAdornment") then
-		return EggsMap.InTopContainer(d)
+		return EggsMap.InTopContainer(d) or EggsMap.IsYellow(d.Color3)
+	elseif d:IsA("CylinderHandleAdornment") then
+		return d.Radius <= 0.4 and d.Height >= 3
+	elseif d:IsA("BoxHandleAdornment") then
+		local s = d.Size
+		local thin = (s.X <= 0.4 and 1 or 0) + (s.Y <= 0.4 and 1 or 0) + (s.Z <= 0.4 and 1 or 0)
+		return thin >= 2 and math.max(s.X, s.Y, s.Z) >= 3
+	elseif d:IsA("BasePart") then
+		local s = d.Size
+		local thin = (s.X <= 0.35 and 1 or 0) + (s.Y <= 0.35 and 1 or 0) + (s.Z <= 0.35 and 1 or 0)
+		return thin >= 2 and math.max(s.X, s.Y, s.Z) >= 3 and d.Anchored and not d.CanCollide
+			and EggsMap.IsYellow(d.Color)
+	elseif d:IsA("Frame") then
+		local y = d.Size.Y
+		return y.Scale == 0 and y.Offset > 0 and y.Offset <= 5 and d.Rotation ~= 0 and EggsMap.IsYellow(d.BackgroundColor3)
 	end
 	return false
 end
@@ -1699,32 +1721,95 @@ function EggsMap.HideLine(d)
 	if EggsMap.HiddenLines[d] then return end
 	EggsMap.HiddenLines[d] = true
 	pcall(function()
-		if d:IsA("Beam") then
-			d.Enabled = false
-			d:GetPropertyChangedSignal("Enabled"):Connect(function()
-				if EggsMap.LinesBlocked and d.Enabled then d.Enabled = false end
-			end)
-		else
-			d.Visible = false
-			d:GetPropertyChangedSignal("Visible"):Connect(function()
-				if EggsMap.LinesBlocked and d.Visible then d.Visible = false end
-			end)
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+			return
 		end
+		local prop = d:IsA("Beam") and "Enabled" or "Visible"
+		d[prop] = false
+		d:GetPropertyChangedSignal(prop):Connect(function()
+			if EggsMap.LinesBlocked and d[prop] then d[prop] = false end
+		end)
 	end)
 end
 
+EggsMap.LineClasses = {
+	Beam = true, LineHandleAdornment = true, CylinderHandleAdornment = true,
+	BoxHandleAdornment = true, Part = true, Frame = true,
+}
+
+-- الفحص بالشكل مش باللون: أي خط طويل طرفه عند راسك = خط تتبع
+EggsMap.LineCandidates = setmetatable({}, {__mode = "k"})
+function EggsMap.TouchesMe(d)
+	local char = LocalPlayer.Character
+	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+	if not head then return false end
+	local p, q
+	if d:IsA("Beam") then
+		if not (d.Attachment0 and d.Attachment1) then return false end
+		p, q = d.Attachment0.WorldPosition, d.Attachment1.WorldPosition
+	elseif d:IsA("LineHandleAdornment") or d:IsA("CylinderHandleAdornment") then
+		local ad = d.Adornee
+		if not (ad and ad:IsA("BasePart")) then return false end
+		local cf = ad.CFrame * d.CFrame
+		if d:IsA("LineHandleAdornment") then
+			p, q = cf.Position, cf.Position + cf.LookVector * d.Length
+		else
+			p, q = cf.Position - cf.LookVector * (d.Height / 2), cf.Position + cf.LookVector * (d.Height / 2)
+		end
+	elseif d:IsA("BasePart") then
+		if d.CanCollide or d:IsDescendantOf(char) then return false end
+		local s, cf = d.Size, d.CFrame
+		local axis, len, other
+		if s.X >= s.Y and s.X >= s.Z then
+			axis, len, other = cf.RightVector, s.X, math.max(s.Y, s.Z)
+		elseif s.Y >= s.Z then
+			axis, len, other = cf.UpVector, s.Y, math.max(s.X, s.Z)
+		else
+			axis, len, other = cf.LookVector, s.Z, math.max(s.X, s.Y)
+		end
+		if other > 0.6 then return false end
+		p, q = d.Position - axis * (len / 2), d.Position + axis * (len / 2)
+	else
+		return false
+	end
+	if (p - q).Magnitude < 8 then return false end
+	return (p - head.Position).Magnitude < 7 or (q - head.Position).Magnitude < 7
+end
+
+function EggsMap.ScanLines()
+	for d in pairs(EggsMap.LineCandidates) do
+		if not d.Parent then
+			EggsMap.LineCandidates[d] = nil
+		elseif not EggsMap.HiddenLines[d] then
+			local ok, hit = pcall(EggsMap.TouchesMe, d)
+			if ok and hit then EggsMap.HideLine(d) end
+		end
+	end
+end
+
 function EggsMap.CheckLine(d)
-	if not (d:IsA("Beam") or d:IsA("LineHandleAdornment")) then return end
-	if EggsMap.IsEspLine(d) then
+	if not EggsMap.LineClasses[d.ClassName] then return end
+	if d.ClassName ~= "Frame" then
+		EggsMap.LineCandidates[d] = true
+		task.defer(function() -- بعد ما الخصائص تتحدد في نفس الفريم
+			local ok0, near = pcall(EggsMap.TouchesMe, d)
+			if ok0 and near and EggsMap.LinesBlocked then EggsMap.HideLine(d) end
+		end)
+	end
+	local ok, isLine = pcall(EggsMap.IsEspLine, d)
+	if ok and isLine then
 		EggsMap.HideLine(d)
 		return
 	end
-	-- الـ Attachments بتتحدد غالباً بعد إنشاء الخط بلحظة
+	-- الخصائص بتتحدد غالباً بعد إنشاء الخط بلحظة
+	local times = (d.ClassName == "Part" or d.ClassName == "Frame") and {0.2} or {0.03, 0.15, 0.6, 2}
 	task.spawn(function()
-		for _, t in ipairs({0.03, 0.15, 0.6, 2}) do
+		for _, t in ipairs(times) do
 			task.wait(t)
 			if not EggsMap.LinesBlocked or not d.Parent then return end
-			if EggsMap.IsEspLine(d) then
+			local ok2, again = pcall(EggsMap.IsEspLine, d)
+			if ok2 and again then
 				EggsMap.HideLine(d)
 				return
 			end
@@ -1743,18 +1828,28 @@ end
 function EggsMap.BlockLines()
 	EggsMap.UnblockLines()
 	EggsMap.LinesBlocked = true
+	EggsMap.LineScanId = (EggsMap.LineScanId or 0) + 1
+	local scanId = EggsMap.LineScanId
+	task.spawn(function()
+		while EggsMap.LinesBlocked and EggsMap.LineScanId == scanId do
+			pcall(EggsMap.ScanLines)
+			task.wait(0.25)
+		end
+	end)
 	local roots = {Workspace, CoreGui}
 	pcall(function()
 		if typeof(gethui) == "function" then table.insert(roots, gethui()) end
 	end)
+	local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+	if playerGui then table.insert(roots, playerGui) end
 	for i, root in ipairs(roots) do
 		table.insert(EggsMap.LineConns, root.DescendantAdded:Connect(function(d)
 			if not EggsMap.LinesBlocked then return end
 			EggsMap.CheckLine(d)
 			-- i > 1 = CoreGui / gethui: لما تظهر واجهة جديدة نلوّن حوافها فوراً (بدون ما نستنى الحلقة)
-			if i > 1 and (d:IsA("ScreenGui") or d:IsA("UIStroke") or d:IsA("UIGradient")) and not EggsMap.SweepPending then
+			if i > 1 and root ~= playerGui and (d:IsA("ScreenGui") or d:IsA("UIStroke") or d:IsA("UIGradient")) and not EggsMap.SweepPending then
 				EggsMap.SweepPending = true
-				task.delay(0.08, function()
+				task.delay(0.6, function()
 					EggsMap.SweepPending = false
 					pcall(EggsMap.Sweep)
 				end)
@@ -1941,6 +2036,9 @@ function EggsMap.TeamEnv(rt)
 	if okD and type(realDrawing) == "table" and type(realDrawing.new) == "function" then
 		env.Drawing = setmetatable({
 			new = function(...)
+				if (...) == "Line" then
+					return { Remove = function() end, Destroy = function() end }
+				end
 				local o = realDrawing.new(...)
 				if o ~= nil then
 					if rt.dead then
@@ -3412,14 +3510,9 @@ ThemePurpleBtn.MouseButton1Click:Connect(function() EggsMap.SetRainbow(false) Ap
 		local id = EggsMap.RainbowId
 		GradientStroke.Color = spectrum
 		task.spawn(function()
-			local lastSweep = 0
 			while EggsMap.Rainbow and EggsMap.RainbowId == id and ScreenGui.Parent do
 				ApplyThemeColor(Color3.fromHSV((os.clock() / 6) % 1, 0.85, 1), true)
-				if MvsActiveState and EggsMap.Sweep and os.clock() - lastSweep > 1 then
-					lastSweep = os.clock()
-					task.spawn(EggsMap.Sweep)
-				end
-				task.wait(0.05)
+				task.wait(0.1)
 			end
 		end)
 	end
@@ -5100,7 +5193,8 @@ task.spawn(function()
 		if EggsMap.Active or MvsActiveState then
 			pcall(EggsMap.Sweep)
 		end
-		task.wait(0.5)
+		local age = os.clock() - math.max(EggsMap.MvsStart or 0, EggsMap.EggStart or 0)
+		task.wait(age < 10 and 0.5 or 2)
 	end
 end)
 
@@ -5804,7 +5898,7 @@ pcall(function()
 					ColorSequenceKeypoint.new(1, WHITE),
 				})
 			end)
-			task.wait(EggsMap.Rainbow and 0.05 or 0.25)
+			task.wait(EggsMap.Rainbow and 0.1 or 0.25)
 		end
 	end)
 end)
